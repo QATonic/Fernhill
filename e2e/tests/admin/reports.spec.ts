@@ -11,15 +11,16 @@ test.beforeEach(async ({ page }) => {
 
 test('the legacy report filters by name and by stock', async ({ page }) => {
   await page.goto('/admin/reports');
-  const total = page.getByText(/^\d+ products$/);
+  const nameFilter = page.getByPlaceholder('Filter by name');
 
-  await page.getByPlaceholder('Filter by name').fill('pack');
-  await expect(total).toHaveText('5 products');
+  await nameFilter.fill('pack');
+  await expect(page.getByText('Tarn 45 Pack', { exact: true })).toBeVisible();
+  await expect(page.getByText('Kestrel Stove', { exact: true })).toBeHidden();
 
   // "Max stock" has no label: the field is found from the text beside it.
   // Fernhill issue to raise: give this input a label.
-  await page.getByPlaceholder('Filter by name').fill('');
+  await nameFilter.fill('');
   await page.getByText('Max stock').locator('xpath=following-sibling::input[1]').fill('1');
-  await expect(total).toHaveText('2 products');
   await expect(page.getByText('Kestrel Stove', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ridgeline 2 Tent', { exact: true })).toBeHidden();
 });

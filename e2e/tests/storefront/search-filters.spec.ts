@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('the category filter narrows the results to packs', async ({ page }) => {
   await page.goto('/search');
 
-  // "Filters" also names the drawer toggle; the form's own name is unique.
+  // Scoped to the filters form: the fields and buttons below are the ones in it.
   const filters = page.getByRole('form', { name: 'Filters' });
   await filters.getByRole('combobox', { name: 'Category' }).selectOption({ label: 'Packs' });
   await filters.getByRole('button', { name: 'Apply filters' }).click();

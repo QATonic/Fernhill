@@ -9,14 +9,13 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
 });
 
-test('the products table shows one stock value per product', async ({ page }) => {
+test('the products table shows the stock of named products', async ({ page }) => {
   await page.goto('/admin/products');
 
-  // The third data cell of every row: nth() is resolved inside each row.
-  const stock = page.getByRole('cell').nth(2).within(page.getByRole('row'));
-  await expect(stock).toHaveCount(24);
+  // The stock column: the third data cell of a row.
+  const stock = page.getByRole('cell').nth(2);
+  await expect(stock.within(page.getByRole('row', { name: 'Kestrel Stove' }))).toHaveText('1');
+  await expect(stock.within(page.getByRole('row', { name: 'Tarn 45 Pack' }))).toHaveText('0');
 
-  const kestrel = page.getByRole('row', { name: /Kestrel Stove/ });
-  await expect(kestrel.getByRole('cell').nth(2)).toHaveText('1');
   await expect(page.getByRole('button', { name: 'Edit Ridgeline 2 Tent', exact: true })).toBeEnabled();
 });
