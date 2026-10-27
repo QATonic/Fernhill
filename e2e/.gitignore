@@ -10,3 +10,9 @@ node_modules/
 # The suite's settings and its copy of Fernhill's database
 .env
 /.data/
+
+# Raw codegen recordings, kept out of the suite
+/recordings/
+
+# Saved login sessions, from Chapter 9
+/.auth/

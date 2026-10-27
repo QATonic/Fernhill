@@ -7,6 +7,15 @@ import path from 'node:path';
 const envFile = path.join(__dirname, '.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+// Stop before anything starts if a setting is missing, and say where it goes.
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`${name} is not set. Copy e2e/.env.example to e2e/.env and set it.`);
+  }
+  return value;
+}
+
 // The suite's copy of Fernhill runs on its own ports, so it never meets
 // the copy you start by hand on 3000.
 const PORT = 3100;
@@ -26,16 +35,22 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    // A fresh database from the seed, then the app, on every run.
-    command: 'npm run seed && npm start',
+    // Build the app, write a fresh database from the seed, then start it.
+    command: 'npm run build && npm run seed && npm start',
     cwd: path.join(__dirname, '..', 'app'),
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: false,
+    // Every setting Fernhill reads, so nothing is filled in from app/.env.
     env: {
       PORT: String(PORT),
       PAYMENTS_PORT: String(PORT + 1),
+      PAYMENTS_ORIGIN: '',
       DATABASE_FILE: path.join(__dirname, '.data', 'fernhill.sqlite'),
+      SESSION_TTL_MINUTES: '30',
+      ADMIN_PASSWORD: required('ADMIN_PASSWORD'),
+      SUPPORT_PASSWORD: required('SUPPORT_PASSWORD'),
       FERNHILL_TEST_MODE: '1',
+      FERNHILL_TEST_KEY: required('FERNHILL_TEST_KEY'),
     },
   },
 });
