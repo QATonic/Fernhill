@@ -429,6 +429,13 @@ function ProductForm({ product, onSaved }: { product: Product | null; onSaved: (
           {formError}
         </p>
       )}
+      {product && (
+        <div className="field">
+          <label htmlFor={`${baseId}-address`}>Product address</label>
+          {/* Fixed when the product is created, so links to it keep working. */}
+          <input id={`${baseId}-address`} value={`/products/${product.slug}`} readOnly />
+        </div>
+      )}
       <div className="field">
         <label htmlFor={`${baseId}-name`}>Name</label>
         <input {...field('name')} value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} />
