@@ -30,6 +30,9 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
+    // An action that cannot happen fails here, with its call log, instead of
+    // waiting out the 30 s test timeout.
+    actionTimeout: 10_000,
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
