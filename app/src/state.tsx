@@ -170,9 +170,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Cart>(EMPTY_CART);
   const [loaded, setLoaded] = useState(false);
 
+  // Counts changes made on this page. A load that started before a change
+  // must not overwrite the cart that change returned. A change that fails
+  // is not counted, so it cannot discard a load that is still correct.
+  const changes = useRef(0);
+
   const refresh = useCallback(async () => {
-    setCart(await api.get<Cart>('/api/cart'));
+    const changesBefore = changes.current;
+    const latest = await api.get<Cart>('/api/cart');
+    if (changes.current === changesBefore) setCart(latest);
     setLoaded(true);
+  }, []);
+
+  const change = useCallback(async (request: () => Promise<Cart>) => {
+    const updated = await request();
+    changes.current += 1;
+    setCart(updated);
   }, []);
 
   // The cart follows the login: a guest cart merges into the account's at login.
@@ -187,20 +200,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       cart,
       loaded,
       refresh,
-      async add(variantId, quantity) {
-        setCart(await api.post<Cart>('/api/cart/items', { variantId, quantity }));
-      },
-      async setQuantity(itemId, quantity) {
-        setCart(await api.patch<Cart>(`/api/cart/items/${itemId}`, { quantity }));
-      },
-      async remove(itemId) {
-        setCart(await api.delete<Cart>(`/api/cart/items/${itemId}`));
-      },
-      async clear() {
-        setCart(await api.delete<Cart>('/api/cart'));
-      },
+      add: (variantId, quantity) => change(() => api.post<Cart>('/api/cart/items', { variantId, quantity })),
+      setQuantity: (itemId, quantity) => change(() => api.patch<Cart>(`/api/cart/items/${itemId}`, { quantity })),
+      remove: (itemId) => change(() => api.delete<Cart>(`/api/cart/items/${itemId}`)),
+      clear: () => change(() => api.delete<Cart>('/api/cart')),
     }),
-    [cart, loaded, refresh],
+    [cart, loaded, refresh, change],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
