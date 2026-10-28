@@ -4,9 +4,11 @@ import { test, expect } from '@playwright/test';
 // Chapter 15 moves this spec into a mobile project.
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('a pack can be added from the filtered results on a phone', async ({ page }) => {
+test('a pack can be added from the filtered results in the phone layout', async ({ page }) => {
   await page.goto('/search');
-  await page.getByRole('button', { name: 'Filters' }).click();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  // getByLabel finds the select even while the drawer is closed, so a missing
+  // "Filters" click fails with "element is not visible".
   await page.getByLabel('Category').selectOption({ label: 'Packs' });
   // Applying the filters also closes the drawer and its backdrop.
   await page.getByRole('button', { name: 'Apply filters' }).click();

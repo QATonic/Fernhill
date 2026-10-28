@@ -18,3 +18,22 @@ git checkout ch01-start
 
 Chapter 1 adds no suite code, so `ch01-start` and `ch01-end` point at the same commit, and `ch02-start` is that
 commit too.
+
+## App changes between chapters
+
+Most chapters change only `e2e/`. When a chapter needs a change to Fernhill itself, the change is a commit whose
+message starts with `Fernhill:`, placed before that chapter's start tag. If you have been building the suite in your
+own working copy, take the app alone from the start tag, for example:
+
+```bash
+git checkout ch04-start -- app
+```
+
+The suite rebuilds Fernhill on every run. A copy you started by hand needs `npm run build` in `app/` first.
+
+## Known issues at earlier tags
+
+- **The header can still read "Cart, 0 items" after an add (tags `ch01-start` to `ch03-end`).** If the page's first
+  cart request is answered after an "Add to cart", its empty cart replaces the one the add returned. With
+  `--repeat-each=10`, about 1 run in 190 can fail this way. Fernhill is fixed from `ch04-start`, and Chapter 4 tells
+  the story.

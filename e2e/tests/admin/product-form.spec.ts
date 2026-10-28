@@ -25,7 +25,8 @@ test('a chosen image is previewed before saving', async ({ page }) => {
 
 test('an image can be dropped on the form', async ({ page }) => {
   await page.goto('/admin/products/new');
-  // The drop zone has no role or name of its own, so it carries a test id.
+  // The zone has no role or name of its own; its instructions are a paragraph
+  // inside it. Fernhill gives the zone a test id.
   await page.getByTestId('image-drop-zone').drop({ files: { name: 'tarn-45.png', mimeType: 'image/png', buffer: png } });
 
   await expect(page.getByText('Chosen: tarn-45.png')).toBeVisible();
@@ -45,7 +46,7 @@ test('a file that is not an image is refused', async ({ page }) => {
 
 test('the product address cannot be edited', async ({ page }) => {
   await page.goto('/admin/products');
-  await page.getByRole('button', { name: 'Edit Folding Spork' }).click();
+  await page.getByRole('button', { name: 'Edit Folding Spork', exact: true }).click();
 
   const address = page.getByLabel('Product address');
   await expect(address).toHaveValue('/products/folding-spork');

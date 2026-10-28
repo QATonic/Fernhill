@@ -9,7 +9,7 @@ test('a cart line can be changed from the keyboard and removed', async ({ page }
   await page.getByRole('button', { name: 'Add to cart' }).click();
   await page.getByRole('link', { name: 'Cart, 2 items' }).click();
 
-  // A keyboard user raises the spork's quantity with the arrow key.
+  // A customer using the keyboard raises the spork's quantity with the arrow key.
   await page.getByRole('spinbutton', { name: 'Quantity of Folding Spork' }).press('ArrowUp');
   await page.getByRole('button', { name: 'Remove Titanium Mug 450' }).click();
 
