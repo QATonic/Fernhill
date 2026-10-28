@@ -29,7 +29,10 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
+    // Every test is recorded; the trace is kept only when the test fails.
     trace: 'retain-on-failure',
+    // A picture of the page at the moment of failure, beside the trace in the report.
+    screenshot: 'only-on-failure',
     // An action that cannot happen fails here, with its call log, instead of
     // waiting out the 30 s test timeout.
     actionTimeout: 10_000,
