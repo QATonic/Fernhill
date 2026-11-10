@@ -8,11 +8,13 @@ import {
   type FrameLocator,
   type Locator,
   type Page,
+  type TestInfo,
   type WebSocketRoute,
 } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import type { OrderSummary } from '../components/order-summary';
 import { FernhillApi } from '../api/fernhill-api';
+import { chosenEnvironment, type Environment } from '../environments';
 import { aCustomer, type CustomerData, type TestCustomer } from '../data/customers';
 import { anOrder, type OrderData, type TestOrder } from '../data/orders';
 import { aCard, type CardData } from '../data/payments';
@@ -129,7 +131,14 @@ interface FernhillFixtures {
 }
 
 interface FernhillWorkerFixtures {
+  environment: Environment;
   testControls: APIRequestContext;
+}
+
+// A test that makes its own data needs the test controls, to make it and to delete it.
+// Where the environment has none, the test stops here, skipped, with the reason in the report.
+function needTestControls(environment: Environment, testInfo: TestInfo) {
+  testInfo.skip(!environment.testMode, `Makes its own data, which needs the test controls; the ${environment.name} environment has none`);
 }
 
 // Where setup/auth.setup.ts saves each staff session, once per run.
@@ -199,17 +208,28 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   supportAccount: [{ email: '', password: '' }, { option: true }],
   cartProducts: [[], { option: true }],
 
+  // The copy of Fernhill this run tests, as the config chose it. Not an option: the base
+  // URL, the server and the saved sessions belong to the whole run, so no project or
+  // group can name another.
+  environment: [
+    async ({}, use) => {
+      await use(chosenEnvironment());
+    },
+    { scope: 'worker' },
+  ],
+
   // One request context per worker for the test controls. It holds no state
   // a test could change: just the base URL and the test key header.
   testControls: [
-    async ({ playwright }, use, workerInfo) => {
+    async ({ playwright, environment }, use, workerInfo) => {
       const controls = await playwright.request.newContext({
         baseURL: workerInfo.project.use.baseURL,
         // No cookies. A request context made during a test takes that test's context
         // options, a saved session among them, unless it says otherwise.
         storageState: { cookies: [], origins: [] },
-        // required() in the config has already stopped a run without the key.
-        extraHTTPHeaders: { 'x-fernhill-test-key': process.env.FERNHILL_TEST_KEY! },
+        // Where the test controls are on, required() in the config has already stopped a
+        // run without the key. Elsewhere no test uses this context: needTestControls() skips it.
+        extraHTTPHeaders: environment.testMode ? { 'x-fernhill-test-key': process.env.FERNHILL_TEST_KEY! } : {},
       });
       await use(controls);
       await controls.dispose();
@@ -219,7 +239,8 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
 
   // Makes products for this test through the test controls and deletes each one after
   // the test, passed or failed.
-  makeProduct: async ({ testControls }, use) => {
+  makeProduct: async ({ testControls, environment }, use, testInfo) => {
+    needTestControls(environment, testInfo);
     const made: { id: string; label: string }[] = [];
     await use(async (data) => {
       const response = await testControls.post<TestProduct>('/api/test/products', { data: aProduct(data) });
@@ -240,7 +261,8 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
 
   // Makes customers for this test. Deleting a customer takes their cart, orders and
   // sessions with it.
-  makeCustomer: async ({ testControls }, use) => {
+  makeCustomer: async ({ testControls, environment }, use, testInfo) => {
+    needTestControls(environment, testInfo);
     const made: { id: string; label: string }[] = [];
     await use(async (data) => {
       const response = await testControls.post<TestCustomer>('/api/test/customers', { data: aCustomer(data) });
@@ -254,7 +276,8 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
 
   // Places orders for customers this test owns. Nothing to delete: an order goes with
   // its customer, and the test controls cannot delete one alone.
-  makeOrder: async ({ testControls }, use) => {
+  makeOrder: async ({ testControls, environment }, use, testInfo) => {
+    needTestControls(environment, testInfo);
     await use(async (customer, data) => {
       const response = await testControls.post<TestOrder>('/api/test/orders', { data: anOrder(customer.id, data) });
       expect(response.status(), await response.text()).toBe(201);
@@ -270,7 +293,8 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   // Details for an account the test makes through the sign-up form. Only the server
   // knows its id, so after the test the fixture logs in with the details, in a request
   // context of its own, and deletes the account it finds. A 401 means none was made.
-  newAccount: async ({ playwright, testControls }, use, testInfo) => {
+  newAccount: async ({ playwright, testControls, environment }, use, testInfo) => {
+    needTestControls(environment, testInfo);
     const { name, email, password } = aCustomer();
     await use({ name, email, password });
     const probe = await playwright.request.newContext({

@@ -8,6 +8,9 @@ import { anAddress } from '../../data/payments';
 import { Checkout } from '../../pages/checkout.page';
 import { SearchResults } from '../../pages/search-results.page';
 
+// A scan's known findings and the aria snapshot's amounts come from the seed.
+test.skip(({ environment }) => !environment.suiteCopy, 'Scans need the suite\'s copy of Fernhill, with fresh seed data');
+
 // Raised with Fernhill's developers: the cart link shows "Cart" and its count with no space
 // between them, which axe reads as one word, "cart0", not in the name "Cart, 0 items"
 // (WCAG 2.5.3, Label in Name, reported since axe-core 4.14). The target is axe's own label

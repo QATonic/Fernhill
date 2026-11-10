@@ -6,7 +6,8 @@
 - `e2e/` is the book's Playwright Test suite, built chapter by chapter from Chapter 2. For every run it builds
   Fernhill, writes fresh seed data and starts its own copy on ports 3100 and 3101, with settings from `e2e/.env`
   only (never `app/.env`). To run it: run `npm install` in `app/` once, copy `e2e/.env.example` to `e2e/.env`,
-  then run `npm install`, `npx playwright install chromium webkit` and `npx playwright test` in `e2e/`.
+  then run `npm install`, `npx playwright install chromium webkit` and `npx playwright test` in `e2e/`. To run it
+  against another copy of Fernhill, such as staging, see "Environments" below.
 
 ## How the suite is organized
 
@@ -52,6 +53,7 @@ The fixtures:
 | `armFault` | Test | A function that arms one of Fernhill's faults, `search-slow` or `order-submit-500`, for `ownCustomer`; deleting the customer clears it |
 | `stubPaymentFrame` | Test | A function that replaces the payment frame on the test's page with a stub that hands the page a new real token for a card each time the frame loads |
 | `makeAxeBuilder` | Test | A function that returns an axe scan of the test's own page, limited to WCAG 2.2 A and AA; it makes no data |
+| `environment` | Worker | The copy of Fernhill this run tests, from `e2e/environments.ts` and `FERNHILL_ENV`; not an option |
 | `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
 
 A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
@@ -63,7 +65,8 @@ record after the test; an account made through the sign-up form comes from `newA
 checks, and a test that checks the order of a list sets the times. The builders import nothing from Playwright or the
 fixtures file: in `e2e/`, `grep -rnE "@playwright|/fixtures'" data` prints nothing. After every run, the `teardown`
 project's leak check (`e2e/setup/leaks.teardown.ts`) fails if the suite's copy of Fernhill still holds a customer,
-an order or a test product.
+an order or a test product. Where the environment has no test controls, the factories skip the test that asks, with
+the reason in the report, and the leak check skips too.
 
 The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
 a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,
@@ -91,6 +94,16 @@ picks its layout by width alone, so a test asks `inPhoneLayout(page)`, never `is
 layout skips in the other with a reason. A difference in one engine is marked with `test.fail(browserName === …)` and
 an `issue` annotation, never branched on. `npm run test:smoke` runs in every default project, so it needs WebKit
 unless you give it a `--project`.
+
+Environments. A run tests one copy of Fernhill, named by `FERNHILL_ENV`: `local` (the default, the suite's own copy,
+which Playwright Test builds, seeds and starts on ports 3100 and 3101) or `staging` (a copy that is already running,
+keeps its data and has no test controls). Each environment's entry in `e2e/environments.ts` says where the copy
+answers and what it allows; its passwords and test key come from its own settings file (`e2e/.env`,
+`e2e/.env.staging`), which git ignores, or from real environment variables. Tests ask what the environment allows:
+the factories skip without test controls, and pictures, scans and the leak check skip unless the suite started the
+copy itself. Before any test, `e2e/setup/target.setup.ts` checks that the copy answers and that its test controls are
+on or off as the environment says; after the run, `e2e/setup/sessions.teardown.ts` logs out of the saved staff
+sessions. Only `playwright.config.ts` and `e2e/fixtures/index.ts` read `environments.ts`.
 
 Pictures. A screenshot test in `e2e/tests/visual/` pictures one part of a page that the test controls, found by the
 page layer or by role and name, and compares it with a baseline in the `-snapshots` folder beside its spec, one per
@@ -170,6 +183,8 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `visual/storefront.spec.ts` | 2 | Chapter 16 |
 | `visual/account.spec.ts` | 1 | Chapter 16 |
 | `a11y/storefront.spec.ts` | 8 | Chapter 17 |
+| `../setup/target.setup.ts` | 1 setup test | Chapter 18 |
+| `../setup/sessions.teardown.ts` | 2 teardown tests | Chapter 18 |
 
 ## Chapter tags
 

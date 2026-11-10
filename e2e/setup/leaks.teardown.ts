@@ -6,7 +6,8 @@ import { test, expect } from '../fixtures';
 // Runs after every project that depends on setup. Fixtures delete what they make; this
 // counts what is left in the suite's own copy of Fernhill, read-only, so a leak shows up
 // in the run that made it. It knows three tables of Fernhill's schema.
-test('the run left no test data behind', () => {
+test('the run left no test data behind', ({ environment }) => {
+  test.skip(!environment.suiteCopy, 'Counts what is left in the suite\'s own copy of Fernhill, which this run did not start');
   // The DATABASE_FILE that playwright.config.ts gives the suite's copy of Fernhill.
   const file = path.join(__dirname, '..', '.data', 'fernhill.sqlite');
   expect(existsSync(file), `No database at ${file}. The leak check counts the suite's own copy of Fernhill.`).toBe(true);

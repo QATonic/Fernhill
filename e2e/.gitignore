@@ -6,8 +6,10 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 
-# The suite's settings and its copy of Fernhill's database
-.env
+# The suite's settings, one file per environment, and its copy of Fernhill's database.
+# Only the template is committed.
+.env*
+!.env.example
 /.data/
 
 # Raw codegen recordings and HAR files recorded to see what a server sends, kept out of the suite

@@ -1,26 +1,53 @@
 import { defineConfig, devices } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { chosenEnvironment } from './environments';
 import type { FernhillOptions } from './fixtures';
 
-// Passwords and the test key for the suite's own copy of Fernhill.
-// Copy .env.example to .env. Real environment variables win over the file.
-const envFile = path.join(__dirname, '.env');
-if (existsSync(envFile)) process.loadEnvFile(envFile);
+// The copy of Fernhill this run tests: local, the suite's own, unless FERNHILL_ENV names
+// another (environments.ts).
+const environment = chosenEnvironment();
+
+// Its passwords and test key. Copy .env.example to the environment's settings file.
+// Real environment variables win over the file.
+const settingsFile = path.join(__dirname, environment.settingsFile);
+if (existsSync(settingsFile)) process.loadEnvFile(settingsFile);
 
 // Stop before anything starts if a setting is missing, and say where it goes.
 function required(name: string): string {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`${name} is not set. Copy e2e/.env.example to e2e/.env and set it.`);
+    throw new Error(`${name} is not set for the ${environment.name} environment. Copy e2e/.env.example to e2e/${environment.settingsFile} and set it.`);
   }
   return value;
 }
 
-// The suite's copy of Fernhill runs on its own ports, so it never meets
-// the copy you start by hand on 3000.
-const PORT = 3100;
-const BASE_URL = `http://localhost:${PORT}`;
+// The test controls need the key wherever they are on.
+if (environment.testMode) required('FERNHILL_TEST_KEY');
+
+// Builds the app, writes a fresh database from the seed, then starts it: the suite's own
+// copy, on the base URL's port, with its payment frame on the next one.
+function suiteCopyServer() {
+  const port = Number(new URL(environment.baseURL).port);
+  return {
+    command: 'npm run build && npm run seed && npm start',
+    cwd: path.join(__dirname, '..', 'app'),
+    url: `${environment.baseURL}/api/health`,
+    reuseExistingServer: false,
+    // Every setting Fernhill reads, so nothing is filled in from app/.env.
+    env: {
+      PORT: String(port),
+      PAYMENTS_PORT: String(port + 1),
+      PAYMENTS_ORIGIN: '',
+      DATABASE_FILE: path.join(__dirname, '.data', 'fernhill.sqlite'),
+      SESSION_TTL_MINUTES: '30',
+      ADMIN_PASSWORD: required('ADMIN_PASSWORD'),
+      SUPPORT_PASSWORD: required('SUPPORT_PASSWORD'),
+      FERNHILL_TEST_MODE: '1',
+      FERNHILL_TEST_KEY: required('FERNHILL_TEST_KEY'),
+    },
+  };
+}
 
 export default defineConfig<FernhillOptions>({
   testDir: './tests',
@@ -29,7 +56,7 @@ export default defineConfig<FernhillOptions>({
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: BASE_URL,
+    baseURL: environment.baseURL,
     // Every test is recorded; the trace is kept only when the test fails.
     trace: 'retain-on-failure',
     // A picture of the page at the moment of failure, beside the trace in the report.
@@ -39,8 +66,8 @@ export default defineConfig<FernhillOptions>({
     actionTimeout: 10_000,
     // The staff accounts the setup project logs in with. Set them here, at the top level:
     // a value set on one project or in a group does not change the saved sessions.
-    adminAccount: { email: 'admin@fernhill.test', password: required('ADMIN_PASSWORD') },
-    supportAccount: { email: 'support@fernhill.test', password: required('SUPPORT_PASSWORD') },
+    adminAccount: { email: environment.staff.admin, password: required('ADMIN_PASSWORD') },
+    supportAccount: { email: environment.staff.support, password: required('SUPPORT_PASSWORD') },
   },
   projects: [
     // Logs in once per run and saves the staff sessions to .auth/, before any test. It runs
@@ -84,23 +111,7 @@ export default defineConfig<FernhillOptions>({
       default: false,
     },
   ],
-  webServer: {
-    // Build the app, write a fresh database from the seed, then start it.
-    command: 'npm run build && npm run seed && npm start',
-    cwd: path.join(__dirname, '..', 'app'),
-    url: `${BASE_URL}/api/health`,
-    reuseExistingServer: false,
-    // Every setting Fernhill reads, so nothing is filled in from app/.env.
-    env: {
-      PORT: String(PORT),
-      PAYMENTS_PORT: String(PORT + 1),
-      PAYMENTS_ORIGIN: '',
-      DATABASE_FILE: path.join(__dirname, '.data', 'fernhill.sqlite'),
-      SESSION_TTL_MINUTES: '30',
-      ADMIN_PASSWORD: required('ADMIN_PASSWORD'),
-      SUPPORT_PASSWORD: required('SUPPORT_PASSWORD'),
-      FERNHILL_TEST_MODE: '1',
-      FERNHILL_TEST_KEY: required('FERNHILL_TEST_KEY'),
-    },
-  },
+  // Only the suite's own copy is built and started here. Any other copy is already running,
+  // and the setup project checks that it answers.
+  webServer: environment.suiteCopy ? suiteCopyServer() : undefined,
 });

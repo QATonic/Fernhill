@@ -1,6 +1,9 @@
 import { test, expect } from '../../fixtures';
 import { line } from '../../data/products';
 
+// A picture shows the seed's products as a fresh copy holds them.
+test.skip(({ environment }) => !environment.suiteCopy, 'Pictures need the suite\'s copy of Fernhill, with fresh seed data');
+
 test('an order\'s items, as the customer sees them', async ({ customerPage, ownCustomer, makeProduct, makeOrder }) => {
   // A fixed name, because the name is in the picture. The order's number is the server's
   // and changes every run, so the picture leaves it out: only the Items table.

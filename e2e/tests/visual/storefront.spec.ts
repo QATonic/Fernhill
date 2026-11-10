@@ -1,6 +1,9 @@
 import { test, expect } from '../../fixtures';
 import { SearchResults } from '../../pages/search-results.page';
 
+// A picture shows the seed's products as a fresh copy holds them.
+test.skip(({ environment }) => !environment.suiteCopy, 'Pictures need the suite\'s copy of Fernhill, with fresh seed data');
+
 // Each test pictures one part of a page and compares it with a baseline in the -snapshots
 // folder beside this file, one per project. A failure attaches the expected, actual and diff.
 
