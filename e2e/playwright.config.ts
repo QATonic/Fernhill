@@ -37,11 +37,15 @@ export default defineConfig<FernhillOptions>({
     // An action that cannot happen fails here, with its call log, instead of
     // waiting out the 30 s test timeout.
     actionTimeout: 10_000,
-    // The account adminPage logs in with. A fixture option, so a project can change it.
+    // The staff accounts the setup project logs in with. Set them here, at the top level:
+    // a value set on one project or in a group does not change the saved sessions.
     adminAccount: { email: 'admin@fernhill.test', password: required('ADMIN_PASSWORD') },
+    supportAccount: { email: 'support@fernhill.test', password: required('SUPPORT_PASSWORD') },
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Logs in once per run and saves the staff sessions to .auth/, before any test.
+    { name: 'setup', testDir: './setup', testMatch: /.*\.setup\.ts/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
   ],
   webServer: {
     // Build the app, write a fresh database from the seed, then start it.

@@ -10,23 +10,38 @@
 
 ## How the suite is organized
 
-One spec file per feature, under `e2e/tests/storefront/` and `e2e/tests/admin/`. A `describe` block names the state
+One spec file per feature, under `e2e/tests/storefront/`, `e2e/tests/admin/` and `e2e/tests/account/`. A `describe` block names the state
 its tests start from, and builds that state again for each test, with a hook or with a fixture option. No test
 relies on another test having run, on a page made in `beforeAll` or on a variable another test set. Tags name a
 purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page
-(`npm run test:smoke`); select a feature by its path. Before you trust a change, run
+(`npm run test:smoke`, which runs the setup project too); select a feature by its path. Before you trust a change, run
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
 Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright. When a spec needs a Playwright type,
-`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests` prints nothing. A test
-asks for what it needs by name, and asks for one of `cartPage` and `adminPage`, never both:
+`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup` prints nothing. A test
+asks for what it needs by name, and asks for one page fixture at most: `cartPage`, `adminPage`, `supportPage` or
+`customerPage`.
+
+Before any test, the `setup` project (`e2e/setup/auth.setup.ts`) logs in as the admin and as support through the
+form and saves each session in `e2e/.auth/`, which git ignores. Every test that asks for `adminPage` or `supportPage`
+shares that role's one session on the server for the whole run. A logout ends that session for all of them, and so
+does a login or a sign-up sent with it, so a test that does any of these logs in for itself; the staff fixtures fail
+a test that ends the session. A test that needs a second role asks for `secondRole`. Customers are never shared:
+`ownCustomer` makes one for the test that asks. Set the staff accounts in the config's top-level `use`: the setup
+project makes the saved sessions from them.
+
+The fixtures:
 
 | Fixture | Scope | What the test gets |
 | --- | --- | --- |
 | `cartPage` | Test | The test's own page on the cart, holding one of each product in the `cartProducts` option |
-| `adminPage` | Test | The test's own page, logged in as the `adminAccount` option, which the config sets from `ADMIN_PASSWORD` |
+| `adminPage` | Test | The test's own page, starting from the admin session the setup project saved |
+| `supportPage` | Test | The same for the read-only support account |
+| `customerPage` | Test | The test's own page, logged in as the test's own customer through the API |
+| `secondRole` | Test | A function that opens a staff role's page in a browser context of its own; the contexts close after the test |
+| `ownCustomer` | Test | A customer this test owns, deleted after it with their cart, orders and sessions |
 | `ownProduct` | Test | An unpublished product made through the test controls and deleted after the test, passed or failed |
-| `testControls` | Worker | A request context for `/api/test` with the test key; it holds nothing a test can change |
+| `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
 
 A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
 
@@ -41,6 +56,9 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `storefront/cart.spec.ts` | 5 | `cart`, `cart-edit`, `cart-totals` |
 | `admin/products.spec.ts` | 5 | `product-form`, `products-table` |
 | `admin/reports.spec.ts` | 1 | `reports` |
+| `account/sessions.spec.ts` | 2 | Chapter 9 |
+| `admin/roles.spec.ts` | 3 | Chapter 9 |
+| `../setup/auth.setup.ts` | 2 setup tests | Chapter 9 |
 
 ## Chapter tags
 
