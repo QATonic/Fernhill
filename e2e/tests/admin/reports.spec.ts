@@ -2,11 +2,13 @@ import { test, expect } from '@playwright/test';
 
 // A stopgap until Chapter 9 replaces it with a saved session.
 test.beforeEach(async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill('admin@fernhill.test');
-  await page.getByLabel('Password').fill(process.env.ADMIN_PASSWORD!);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
+  await test.step('Log in as the admin', async () => {
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('admin@fernhill.test');
+    await page.getByLabel('Password').fill(process.env.ADMIN_PASSWORD!);
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
+  });
 });
 
 test('the legacy report filters by name and by stock', async ({ page }) => {

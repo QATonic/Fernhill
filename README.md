@@ -8,6 +8,26 @@
   only (never `app/.env`). To run it: run `npm install` in `app/` once, copy `e2e/.env.example` to `e2e/.env`,
   then run `npm install`, `npx playwright install chromium` and `npx playwright test` in `e2e/`.
 
+## How the suite is organized
+
+One spec file per feature, under `e2e/tests/storefront/` and `e2e/tests/admin/`. A `describe` block names the state
+its tests start from, and its `beforeEach` builds that state again for each test. No test relies on another test
+having run, on a page made in `beforeAll` or on a variable another test set. Tags name a purpose, not a place:
+`@smoke` marks one fast test in each spec file except the legacy reports page (`npm run test:smoke`); select a
+feature by its path. Before you trust a change, run `npx playwright test --workers=2 --shuffle` and note the seed
+it prints.
+
+Chapter 7 merged the 16 spec files of Chapters 2 to 6 into these 6, keeping every test's title:
+
+| File | Tests | Taken from |
+| --- | --- | --- |
+| `storefront/home.spec.ts` | 2 | `home`, `navigation` |
+| `storefront/search.spec.ts` | 7 | `search`, `search-results`, `search-filters`, `add-from-results`, `filters-drawer` |
+| `storefront/product.spec.ts` | 5 | `product-detail`, `product-options`, `added-message` |
+| `storefront/cart.spec.ts` | 5 | `cart`, `cart-edit`, `cart-totals` |
+| `admin/products.spec.ts` | 5 | `product-form`, `products-table` |
+| `admin/reports.spec.ts` | 1 | `reports` |
+
 ## Chapter tags
 
 Each chapter starts and ends on a git tag, so you can begin at any chapter:
