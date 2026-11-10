@@ -63,7 +63,7 @@ changed by none), the run (the staff sessions and the leak check) or a test. A t
 and orders with the factory fixtures, which take their defaults from the builders in `e2e/data/` and delete each
 record after the test; an account made through the sign-up form comes from `newAccount`. A test sets every value it
 checks, and a test that checks the order of a list sets the times. The builders import nothing from Playwright or the
-fixtures file: in `e2e/`, `grep -rnE "@playwright|/fixtures'" data` prints nothing. After every run, the `teardown`
+fixtures file: in `e2e/`, `grep -rnE "@playwright|/fixtures'" data environments.ts` prints nothing. After every run, the `teardown`
 project's leak check (`e2e/setup/leaks.teardown.ts`) fails if the suite's copy of Fernhill still holds a customer,
 an order or a test product. Where the environment has no test controls, the factories skip the test that asks, with
 the reason in the report. The leak check counts only on the suite's copy, and skips elsewhere.
@@ -105,7 +105,7 @@ copy itself. Before anything else, the `target` project (`e2e/setup/target.setup
 test controls are on or off as the environment says; the logins depend on it, so none reaches a copy it rejects.
 After the run, `e2e/setup/sessions.teardown.ts` logs out of the staff sessions the run saved. Only
 `playwright.config.ts` and `e2e/fixtures/index.ts` read `environments.ts`, and no spec sets `environment`; in `e2e/`,
-`grep -rn "environments'" tests setup components pages data api` and `grep -rn "environment:" tests` print nothing.
+`grep -rn "environments'" tests setup components pages data api` and `grep -rnE "use\(\{[^}]*environment" tests` print nothing.
 The book's staging is a stand-in started by hand from `app/`, with `e2e/.env.staging` holding its two passwords:
 
 ```bash

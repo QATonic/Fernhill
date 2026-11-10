@@ -8,9 +8,9 @@ import { anAddress } from '../../data/payments';
 import { Checkout } from '../../pages/checkout.page';
 import { SearchResults } from '../../pages/search-results.page';
 
-// The known findings, the aria snapshot's amounts and the skip link's page all assume the
-// seed's data as a fresh copy holds it.
-test.skip(({ environment }) => !environment.suiteCopy, 'These checks need the suite\'s copy of Fernhill, with fresh seed data');
+// The scans' known findings and the aria snapshot's amounts assume the seed's data as a fresh
+// copy holds it. The keyboard check does not, and skips with them until it has a file of its own.
+test.skip(({ environment }) => !environment.suiteCopy, 'Scans and the aria snapshot need the suite\'s copy of Fernhill, with fresh seed data');
 
 // Raised with Fernhill's developers: the cart link shows "Cart" and its count with no space
 // between them, which axe reads as one word, "cart0", not in the name "Cart, 0 items"
