@@ -10,7 +10,7 @@ node_modules/
 .env
 /.data/
 
-# Raw codegen recordings, kept out of the suite
+# Raw codegen recordings and HAR files recorded to see what a server sends, kept out of the suite
 /recordings/
 
 # Saved login sessions, from Chapter 9

@@ -29,6 +29,29 @@ test('an order of $150.00 or more ships free', async ({ page, makeProduct }) => 
   await expect(summary.shipping).toHaveText('Free');
 });
 
+test('a product added while the cart loads stays in the cart', async ({ page }) => {
+  // Chapter 4's race: the page's first cart load is held until an add has been answered.
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/cart', async (route) => {
+    const response = await route.fetch();
+    await released;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  const loaded = page.waitForResponse((r) => r.request().method() === 'GET' && r.url().endsWith('/api/cart'));
+
+  await page.goto('/products/folding-spork');
+  const added = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/cart/items'));
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  expect((await added).status()).toBe(201);
+  // The held load now reaches the page, with the empty cart it read before the add.
+  // Wait until its body has arrived, so the page has it to apply before the check.
+  release();
+  await (await loaded).finished();
+
+  await expect(new Header(page).cartLink(1)).toBeVisible();
+});
+
 test.describe('with a spork and a mug in the cart', () => {
   // cartPage puts one of each in the cart, in this test's own browser context.
   test.use({ cartProducts: ['folding-spork', 'titanium-mug-450'] });
@@ -53,6 +76,20 @@ test.describe('with a spork and a mug in the cart', () => {
     // Checked after the new total, so it cannot pass before the edit starts.
     await expect(summary.root).toHaveAttribute('aria-busy', 'false');
     await expect(summary.root).toContainText('Add $97.00 more for free shipping.');
+  });
+
+  test('quick changes are saved in one request', async ({ cartPage }) => {
+    const quantity = cartPage.getByRole('spinbutton', { name: 'Quantity of Folding Spork' });
+    // Started before the key presses, so it cannot miss the save.
+    const saving = cartPage.waitForRequest((r) => r.method() === 'PATCH' && r.url().includes('/api/cart/items/'));
+    await quantity.press('ArrowUp');
+    await quantity.press('ArrowUp');
+    await quantity.press('ArrowUp');
+
+    const save = await saving;
+    // The first save already carries the last quantity: the page waited for the typing to stop.
+    expect(save.postDataJSON()).toEqual({ quantity: 4 });
+    expect((await save.response())?.status()).toBe(200);
   });
 
   test('the server holds the same total as the page', async ({ cartPage }) => {

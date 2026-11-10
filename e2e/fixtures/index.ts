@@ -7,10 +7,13 @@ import {
   type BrowserContext,
   type Locator,
   type Page,
+  type WebSocketRoute,
 } from '@playwright/test';
 import type { OrderSummary } from '../components/order-summary';
+import { FernhillApi } from '../api/fernhill-api';
 import { aCustomer, type CustomerData, type TestCustomer } from '../data/customers';
 import { anOrder, type OrderData, type TestOrder } from '../data/orders';
+import { aCard, type CardData } from '../data/payments';
 import { aProduct, line, type ProductData, type TestProduct } from '../data/products';
 
 // An amount as the page shows it, such as "$1,234.50", in cents.
@@ -81,6 +84,8 @@ interface FernhillFixtures {
   makeOrder: (customer: TestCustomer, data: OrderData) => Promise<TestOrder>;
   ownCustomer: TestCustomer;
   newAccount: { name: string; email: string; password: string };
+  armFault: (fault: 'search-slow' | 'order-submit-500', options?: { delayMs?: number; times?: number }) => Promise<void>;
+  stubPaymentFrame: (card?: CardData) => Promise<void>;
 }
 
 interface FernhillWorkerFixtures {
@@ -98,6 +103,13 @@ export function sessionFile(role: 'admin' | 'support'): string {
 export async function startSavedSession(page: Page, role: 'admin' | 'support') {
   await page.context().setStorageState(sessionFile(role));
   await expectSessionLogsIn(page.request, role);
+  // A logout, a login or a sign-up here would end the session every staff test shares.
+  // The route is on the context, so it also covers a tab the page opens. The request
+  // never leaves the browser: the test stops at the click and says why.
+  await page.context().route('**/api/auth/{logout,login,signup}', async (route) => {
+    await route.abort();
+    test.abort(`This test tried to log out of, or log in again over, the saved ${role} session, which other tests share. A test that does either needs a session of its own.`);
+  });
 }
 
 // Fails with a message that names the likely causes when a saved staff session no longer
@@ -236,6 +248,37 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
     }
   },
 
+  // Arms one of Fernhill's faults for this test's customer: search-slow delays its
+  // searches, order-submit-500 fails its next order. Deleting the customer after the
+  // test clears every fault armed for it, used or not.
+  armFault: async ({ testControls, ownCustomer }, use) => {
+    await use(async (fault, options = {}) => {
+      const armed = await testControls.post('/api/test/faults', { data: { fault, customerId: ownCustomer.id, ...options } });
+      expect(armed.status(), await armed.text()).toBe(201);
+    });
+  },
+
+  // Replaces the payment frame on the test's page with a stub that hands the page a new
+  // real token for the card each time the frame loads, in the message the frame sends.
+  // The tokens come from the payments server, so the order the page places is real.
+  // Chapter 14 tests the frame itself.
+  stubPaymentFrame: async ({ page }, use) => {
+    await use(async (card = aCard()) => {
+      await page.route('**/frame?*', async (route) => {
+        const tokenized = await new FernhillApi(page.request).tokenize(card);
+        if (tokenized.status() !== 201) {
+          await route.abort();
+          test.abort(`The payments server refused the card: ${await tokenized.text()}`);
+        }
+        const message = { type: 'fernhill:payment-token', ...(await tokenized.json()) };
+        await route.fulfill({
+          contentType: 'text/html',
+          body: `<script>parent.postMessage(${JSON.stringify(message)}, new URLSearchParams(location.search).get('parentOrigin'));</script>`,
+        });
+      });
+    });
+  },
+
   // The test's own page, starting from the admin session the setup project saved.
   adminPage: async ({ page, playwright }, use) => {
     await startSavedSession(page, 'admin');
@@ -319,4 +362,4 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   },
 });
 
-export type { APIRequestContext, Locator, Page, TestCustomer, TestOrder, TestProduct };
+export type { APIRequestContext, Locator, Page, TestCustomer, TestOrder, TestProduct, WebSocketRoute };

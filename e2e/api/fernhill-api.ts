@@ -24,6 +24,9 @@ export class FernhillApi {
   updateProduct(id: string, data: { price?: { amount: number; currency: 'USD' }; variants?: { id: string; stock: number }[] }) {
     return this.request.patch<TestProduct>(`/api/admin/products/${id}`, { data });
   }
+  updateOrderStatus(id: string, status: 'packed' | 'shipped' | 'delivered' | 'cancelled') {
+    return this.request.patch<TestOrder>(`/api/admin/orders/${id}/status`, { data: { status } });
+  }
 
   // Cart, for whoever the context speaks for
   cart() {
@@ -36,6 +39,9 @@ export class FernhillApi {
   // Orders, for the customer the context is logged in as
   placeOrder(body: { shippingAddress: ShippingAddress; paymentToken: string }) {
     return this.request.post<TestOrder>('/api/orders', { data: body });
+  }
+  orders() {
+    return this.request.get<TestOrder[]>('/api/orders');
   }
   order(id: string) {
     return this.request.get<TestOrder>(`/api/orders/${id}`);

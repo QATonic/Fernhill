@@ -19,5 +19,5 @@ export interface ShippingAddress {
 }
 
 export function anAddress(): ShippingAddress {
-  return { fullName: 'Test Customer', line1: '1 Test Street', city: 'Testville', postalCode: '10001', country: 'US' };
+  return { fullName: 'Test Customer', line1: '1 Test Street', city: 'Testville', postalCode: '10001', country: 'United States' };
 }

@@ -26,7 +26,8 @@ Before any test, the `setup` project (`e2e/setup/auth.setup.ts`) logs in as the 
 form and saves each session in `e2e/.auth/`, which git ignores. Every test that asks for `adminPage` or `supportPage`
 shares that role's one session on the server for the whole run. A logout ends that session for all of them, and so
 does a login or a sign-up sent with it, so a test that does any of these logs in for itself; the staff fixtures fail
-a test that ends the session. A test that needs a second role asks for `secondRole`. Customers are never shared:
+a test that ends the session, and a route on every staff page stops a test that tries to log out, log in or sign up
+over the shared session. A test that needs a second role asks for `secondRole`. Customers are never shared:
 `ownCustomer` makes one for the test that asks. Set the staff accounts in the config's top-level `use`: the setup
 project makes the saved sessions from them.
 
@@ -46,6 +47,8 @@ The fixtures:
 | `makeOrder` | Test | A function that places an order, with a status and a time, for a customer the test owns |
 | `requestAs` | Test | A function that returns a request context for a guest, a staff role from its saved session, or a customer the test owns; each is disposed of after the test |
 | `newAccount` | Test | Details for an account the test makes through the sign-up form; the account is deleted after the test |
+| `armFault` | Test | A function that arms one of Fernhill's faults, `search-slow` or `order-submit-500`, for `ownCustomer`; deleting the customer clears it |
+| `stubPaymentFrame` | Test | A function that replaces the payment frame on the test's page with a stub that hands the page a new real token for a card each time the frame loads |
 | `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
 
 A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
@@ -67,6 +70,14 @@ when the context belongs to the test (a guest, a customer it made, the payment f
 response by its status, `expect(response.status(), await response.text())`, since a failed `toBeOK()` prints the
 context's cookie. The card and address builders are in `e2e/data/payments.ts`. No spec writes an `/api/` path by
 hand.
+
+Network routes and waits live in tests and fixtures, never in the page layer, and they are the one place a spec
+writes an `/api/` path. A mock may stand in for the server only when the claim is about the page; a claim about the
+server, such as "nothing was charged", is tested against the server, with a fault armed by `armFault` and the effect
+read back through `FernhillApi`. A route is added before the action that sends its request, and a mock starts from
+`route.fetch()` and changes only the fields the test is about. A wait starts before the action. HAR files recorded to
+see what a server sends go in `e2e/recordings/`, which git ignores; they hold session cookies, so treat them as
+traces.
 
 The page layer names the parts of Fernhill's pages that tests share. A component is one part of a page that tests
 drive on its own, in `e2e/components/`; a page object is a whole page that several tests open, in
@@ -90,6 +101,7 @@ imports from `e2e/fixtures/index.ts` too, and imports types only; in `e2e/`,
 | `components/order-summary.ts` | `OrderSummary`: the cart's order summary, its subtotal, shipping and total |
 | `pages/search-results.page.ts` | `SearchResults`: `/search`, its filters, `filterByCategory()`, `filterByPrice()` and `card()` |
 | `pages/product-editor.page.ts` | `ProductEditor`: the admin form for a product, for any staff page |
+| `pages/checkout.page.ts` | `Checkout`: `/checkout`, `enterAddress()`, the card summary, "Place order" and the page's message |
 
 `expect` from the fixtures file adds one custom matcher, `toAddUp()`: an `OrderSummary` whose subtotal and shipping
 add up to its total.
@@ -113,6 +125,7 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `../setup/leaks.teardown.ts` | 1 teardown test | Chapter 11 |
 | `api/roles.spec.ts` | 4 | Chapter 12 |
 | `api/orders.spec.ts` | 3 | Chapter 12 |
+| `storefront/checkout.spec.ts` | 2 | Chapter 13 |
 
 ## Chapter tags
 
@@ -143,3 +156,7 @@ The suite rebuilds Fernhill on every run. A copy you started by hand needs `npm 
   cart request is answered after an "Add to cart", its empty cart replaces the one the add returned. With
   `--repeat-each=10`, about 1 run in 190 can fail this way. Fernhill is fixed from `ch04-start`, and Chapter 4 tells
   the story.
+- **A status change can miss the order page, and checkout can call a placed order unpaid (tags `ch01-start` to
+  `ch12-end`).** A status changed while the order page was connecting its socket reached no one, and when the answer
+  to "Place order" was lost, checkout said nothing was charged while the server held the order. Fernhill is fixed
+  from `ch13-start`, and Chapter 13 tells the story.
