@@ -122,11 +122,11 @@ that value in the `x-fernhill-test-key` header. Without test mode these paths an
 
 | Method | Path | Does |
 | --- | --- | --- |
-| POST | `/api/test/customers` | Creates a customer with a unique email. Optional `name`, `email`, `password`, `cart`, `orders`. Returns `id`, `email`, `password`, `orderIds` |
+| POST | `/api/test/customers` | Creates a customer with a unique email. Optional `name`, `email`, `password`, `cart`, `orders` (each with `items`, optional `status` and `createdAt`). Returns `id`, `email`, `password`, `orderIds` |
 | DELETE | `/api/test/customers/:id` | Deletes the customer with their cart, orders, sessions and faults |
 | POST | `/api/test/products` | Creates a product. Optional `name`, `slug`, `price`, `stock`, `variants`, `categoryId`, `published` |
 | DELETE | `/api/test/products/:id` | Deletes it, even if it is on an order |
-| POST | `/api/test/orders` | Creates an order: `customerId`, `items`, optional `status` |
+| POST | `/api/test/orders` | Creates an order: `customerId`, `items`, optional `status` and `createdAt`, an ISO 8601 time with `Z` or an offset, such as `2026-10-02T10:00:00Z`; any other value answers 422 |
 | POST | `/api/test/sessions/expire` | Ends a customer's sessions: `customerId` |
 | POST | `/api/test/faults` | Arms a fault: `customerId`, `fault`, optional `delayMs`, `times` |
 | DELETE | `/api/test/faults?customerId=` | Clears a customer's faults |

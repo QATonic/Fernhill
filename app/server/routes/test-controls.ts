@@ -79,6 +79,20 @@ function readStatus(value: unknown, field: string, fields: Record<string, string
   return value as OrderStatus;
 }
 
+// An ISO 8601 time with Z or an offset, such as 2026-10-02T10:00:00Z, stored as UTC.
+// A time without an offset would be read in the server's time zone, so it is refused.
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+function readCreatedAt(value: unknown, field: string, fields: Record<string, string>): string | undefined {
+  if (value === undefined) return undefined;
+  const time = typeof value === 'string' && ISO_TIME.test(value) ? new Date(value) : undefined;
+  if (!time || Number.isNaN(time.getTime())) {
+    fields[field] = 'Give the time as an ISO 8601 string with Z or an offset, such as 2026-10-02T10:00:00Z.';
+    return undefined;
+  }
+  return time.toISOString();
+}
+
 function existingCustomer(id: unknown): { id: string } {
   const row =
     typeof id === 'string'
@@ -91,7 +105,7 @@ function existingCustomer(id: unknown): { id: string } {
 }
 
 /** An order written straight into the database. It does not take stock or charge a card. */
-function writeOrder(customerId: string, items: ItemInput[], status: OrderStatus): string {
+function writeOrder(customerId: string, items: ItemInput[], status: OrderStatus, createdAt?: string): string {
   return insertOrder({
     customerId,
     status,
@@ -99,6 +113,7 @@ function writeOrder(customerId: string, items: ItemInput[], status: OrderStatus)
     shippingAddress: DEFAULT_ADDRESS,
     cardLast4: '4242',
     stockTaken: false,
+    createdAt,
   });
 }
 
@@ -115,13 +130,14 @@ testControlsRouter.post('/customers', (req, res) => {
     fields.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
   }
   const cart = body.cart === undefined ? [] : readItems(body.cart, 'cart', fields);
-  const orderInputs: Array<{ items: ItemInput[]; status: OrderStatus }> = [];
+  const orderInputs: Array<{ items: ItemInput[]; status: OrderStatus; createdAt?: string }> = [];
   if (body.orders !== undefined) {
-    if (!Array.isArray(body.orders)) fields.orders = 'Give a list of { items, status }.';
+    if (!Array.isArray(body.orders)) fields.orders = 'Give a list of { items, status, createdAt }.';
     for (const raw of (Array.isArray(body.orders) ? body.orders : []) as Array<Record<string, unknown>>) {
       orderInputs.push({
         items: readItems(raw?.items, 'orders', fields),
         status: readStatus(raw?.status, 'orders', fields),
+        createdAt: readCreatedAt(raw?.createdAt, 'orders', fields),
       });
     }
   }
@@ -130,7 +146,7 @@ testControlsRouter.post('/customers', (req, res) => {
   const result = db.transaction(() => {
     const account = createCustomer({ name, email, password });
     for (const item of cart) addToCart(account.id, item.variantId, item.quantity);
-    const orderIds = orderInputs.map((o) => writeOrder(account.id, o.items, o.status));
+    const orderIds = orderInputs.map((o) => writeOrder(account.id, o.items, o.status, o.createdAt));
     return { account, orderIds };
   })();
 
@@ -228,10 +244,11 @@ testControlsRouter.post('/orders', (req, res) => {
   const fields: Record<string, string> = {};
   const items = readItems(body.items, 'items', fields);
   const status = readStatus(body.status, 'status', fields);
+  const createdAt = readCreatedAt(body.createdAt, 'createdAt', fields);
   if (typeof body.customerId !== 'string') fields.customerId = 'Give the customer id.';
   if (Object.keys(fields).length > 0) throw validationError(fields);
   const customer = existingCustomer(body.customerId);
-  const orderId = db.transaction(() => writeOrder(customer.id, items, status))();
+  const orderId = db.transaction(() => writeOrder(customer.id, items, status, createdAt))();
   res.status(201).json(orderById(orderId));
 });
 
