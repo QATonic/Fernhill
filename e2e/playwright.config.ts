@@ -44,7 +44,9 @@ export default defineConfig<FernhillOptions>({
   },
   projects: [
     // Logs in once per run and saves the staff sessions to .auth/, before any test.
-    { name: 'setup', testDir: './setup', testMatch: /.*\.setup\.ts/ },
+    { name: 'setup', testDir: './setup', testMatch: /.*\.setup\.ts/, teardown: 'teardown' },
+    // Runs after every project that depends on setup, and checks that no data was left.
+    { name: 'teardown', testDir: './setup', testMatch: /.*\.teardown\.ts/ },
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
   ],
   webServer: {

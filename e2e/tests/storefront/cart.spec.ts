@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures';
 import { Header } from '../../components/header';
 import { OrderSummary } from '../../components/order-summary';
+import { line } from '../../data/products';
 
 test('cart total follows a quantity change', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/products/folding-spork');
@@ -11,6 +12,20 @@ test('cart total follows a quantity change', { tag: '@smoke' }, async ({ page })
 
   // 4 sporks at $12.00, plus $9.00 shipping.
   await expect(new OrderSummary(page).total).toHaveText('$57.00');
+});
+
+test('an order of $150.00 or more ships free', async ({ page, makeProduct }) => {
+  // Priced at Fernhill's free-shipping line, so the test shows why the order ships free.
+  const tent = await makeProduct({ price: 15000 });
+  // page.request shares the page's cookies, so the line lands in this page's cart.
+  const added = await page.request.post('/api/cart/items', { data: line(tent) });
+  expect(added.status(), await added.text()).toBe(201);
+
+  await page.goto('/cart');
+
+  const summary = new OrderSummary(page);
+  await expect(summary.total).toHaveText('$150.00');
+  await expect(summary.shipping).toHaveText('Free');
 });
 
 test.describe('with a spork and a mug in the cart', () => {

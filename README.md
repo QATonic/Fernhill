@@ -18,7 +18,7 @@ purpose, not a place: `@smoke` marks one fast test in each spec file except the 
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
 Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright. When a spec needs a Playwright type,
-`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup components pages` prints nothing. A test
+`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup components pages data` prints nothing. A test
 asks for what it needs by name, and asks for one page fixture at most: `cartPage`, `adminPage`, `supportPage` or
 `customerPage`.
 
@@ -34,16 +34,29 @@ The fixtures:
 
 | Fixture | Scope | What the test gets |
 | --- | --- | --- |
-| `cartPage` | Test | The test's own page on the cart, holding one of each product in the `cartProducts` option |
+| `cartPage` | Test | The test's own page on the cart, holding one of each product in the `cartProducts` option, added through the API |
 | `adminPage` | Test | The test's own page, starting from the admin session the setup project saved |
 | `supportPage` | Test | The same for the read-only support account |
 | `customerPage` | Test | The test's own page, logged in as the test's own customer through the API |
 | `secondRole` | Test | A function that opens a staff role's page in a browser context of its own; the contexts close after the test |
-| `ownCustomer` | Test | A customer this test owns, deleted after it with their cart, orders and sessions |
-| `ownProduct` | Test | An unpublished product made through the test controls and deleted after the test, passed or failed |
+| `ownCustomer` | Test | A customer from `makeCustomer`, with no cart and no orders |
+| `ownProduct` | Test | A product from `makeProduct`: unpublished, $25.00, 10 in stock |
+| `makeProduct` | Test | A function that makes a product through the test controls; each one is deleted after the test, passed or failed |
+| `makeCustomer` | Test | The same for customers, optionally with a cart; deleting one takes their cart, orders and sessions |
+| `makeOrder` | Test | A function that places an order, with a status and a time, for a customer the test owns |
+| `newAccount` | Test | Details for an account the test makes through the sign-up form; the account is deleted after the test |
 | `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
 
 A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
+
+Every record has one owner: the seed (24 products in 4 categories and the 2 staff accounts, read by every test and
+changed by none), the run (the staff sessions and the leak check) or a test. A test makes its products, customers
+and orders with the factory fixtures, which take their defaults from the builders in `e2e/data/` and delete each
+record after the test; an account made through the sign-up form comes from `newAccount`. A test sets every value it
+checks, and a test that checks the order of a list sets the times. The builders import nothing from Playwright or the
+fixtures file: in `e2e/`, `grep -rnE "@playwright|/fixtures'" data` prints nothing. After every run, the `teardown`
+project's leak check (`e2e/setup/leaks.teardown.ts`) fails if the suite's copy of Fernhill still holds a customer,
+an order or a test product.
 
 The page layer names the parts of Fernhill's pages that tests share. A component is one part of a page that tests
 drive on its own, in `e2e/components/`; a page object is a whole page that several tests open, in
@@ -85,6 +98,9 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `account/sessions.spec.ts` | 2 | Chapter 9 |
 | `admin/roles.spec.ts` | 3 | Chapter 9 |
 | `../setup/auth.setup.ts` | 2 setup tests | Chapter 9 |
+| `account/orders.spec.ts` | 1 | Chapter 11 |
+| `account/signup.spec.ts` | 1 | Chapter 11 |
+| `../setup/leaks.teardown.ts` | 1 teardown test | Chapter 11 |
 
 ## Chapter tags
 

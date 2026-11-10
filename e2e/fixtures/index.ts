@@ -8,8 +8,10 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { Header } from '../components/header';
 import type { OrderSummary } from '../components/order-summary';
+import { aCustomer, type CustomerData, type TestCustomer } from '../data/customers';
+import { anOrder, type OrderData, type TestOrder } from '../data/orders';
+import { aProduct, line, type ProductData, type TestProduct } from '../data/products';
 
 // An amount as the page shows it, such as "$1,234.50", in cents.
 function cents(text: string | null): number {
@@ -52,20 +54,6 @@ export const expect = baseExpect.extend({
   },
 });
 
-// What the test controls return for a product. Only the fields the suite reads.
-export interface TestProduct {
-  id: string;
-  slug: string;
-  name: string;
-}
-
-// What the test controls return for a customer. Only the fields the suite reads.
-export interface TestCustomer {
-  id: string;
-  email: string;
-  password: string;
-}
-
 // A seeded staff account. Its password comes from the environment.
 export interface StaffAccount {
   email: string;
@@ -86,8 +74,12 @@ interface FernhillFixtures {
   customerPage: Page;
   cartPage: Page;
   secondRole: (role: 'admin' | 'support') => Promise<Page>;
+  makeProduct: (data?: ProductData) => Promise<TestProduct>;
   ownProduct: TestProduct;
+  makeCustomer: (data?: CustomerData) => Promise<TestCustomer>;
+  makeOrder: (customer: TestCustomer, data: OrderData) => Promise<TestOrder>;
   ownCustomer: TestCustomer;
+  newAccount: { name: string; email: string; password: string };
 }
 
 interface FernhillWorkerFixtures {
@@ -130,6 +122,18 @@ async function checkSavedSession(request: APIRequest, role: 'admin' | 'support')
   ).toBe(200);
 }
 
+// Deletes each record through the test controls. It tries every one, then fails once,
+// naming each record that is still there and what the server answered.
+// A 404 means the test deleted the record itself.
+async function deleteAll(testControls: APIRequestContext, kind: 'products' | 'customers', records: { id: string; label: string }[]) {
+  const failed: string[] = [];
+  for (const { id, label } of records) {
+    const deleted = await testControls.delete(`/api/test/${kind}/${id}`);
+    if (![204, 404].includes(deleted.status())) failed.push(`${label} (${id}): ${deleted.status()} ${await deleted.text()}`);
+  }
+  expect(failed, `Teardown could not delete these ${kind}`).toEqual([]);
+}
+
 export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWorkerFixtures>({
   // playwright.config.ts sets both accounts, with passwords from the environment.
   adminAccount: [{ email: '', password: '' }, { option: true }],
@@ -154,28 +158,75 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
     { scope: 'worker' },
   ],
 
-  // A product this test owns. Unpublished, so the store's listings and search never
-  // show it; the admin products table does, so admin specs name rows, never count them.
-  ownProduct: async ({ testControls }, use) => {
-    // Fernhill names it "Test Product" and a random suffix, priced at $25.00.
-    const response = await testControls.post('/api/test/products', { data: {} });
-    expect(response.status()).toBe(201);
-    const product = (await response.json()) as TestProduct;
-    await use(product);
-    // Teardown: runs after the test, passed or failed. A 404 means the test
-    // deleted the product itself.
-    const deleted = await testControls.delete(`/api/test/products/${product.id}`);
-    expect([204, 404]).toContain(deleted.status());
+  // Makes products for this test through the test controls and deletes each one after
+  // the test, passed or failed.
+  makeProduct: async ({ testControls }, use) => {
+    const made: { id: string; label: string }[] = [];
+    await use(async (data) => {
+      const response = await testControls.post<TestProduct>('/api/test/products', { data: aProduct(data) });
+      // A refused body names the field, so the failure names it too.
+      expect(response.status(), await response.text()).toBe(201);
+      const product = await response.json();
+      made.push({ id: product.id, label: product.name });
+      return product;
+    });
+    await deleteAll(testControls, 'products', made);
   },
 
-  // A customer this test owns, deleted after it with their cart, orders and sessions.
-  ownCustomer: async ({ testControls }, use) => {
-    const response = await testControls.post('/api/test/customers', { data: {} });
-    expect(response.status()).toBe(201);
-    const customer = (await response.json()) as TestCustomer;
-    await use(customer);
-    const deleted = await testControls.delete(`/api/test/customers/${customer.id}`);
-    expect([204, 404]).toContain(deleted.status());
+  // A product this test owns: unpublished, $25.00, 10 in stock. Admin specs name its
+  // row in the products table, never count the rows.
+  ownProduct: async ({ makeProduct }, use) => {
+    await use(await makeProduct());
+  },
+
+  // Makes customers for this test. Deleting a customer takes their cart, orders and
+  // sessions with it.
+  makeCustomer: async ({ testControls }, use) => {
+    const made: { id: string; label: string }[] = [];
+    await use(async (data) => {
+      const response = await testControls.post<TestCustomer>('/api/test/customers', { data: aCustomer(data) });
+      expect(response.status(), await response.text()).toBe(201);
+      const customer = await response.json();
+      made.push({ id: customer.id, label: customer.email });
+      return customer;
+    });
+    await deleteAll(testControls, 'customers', made);
+  },
+
+  // Places orders for customers this test owns. Nothing to delete: an order goes with
+  // its customer, and the test controls cannot delete one alone.
+  makeOrder: async ({ testControls }, use) => {
+    await use(async (customer, data) => {
+      const response = await testControls.post<TestOrder>('/api/test/orders', { data: anOrder(customer.id, data) });
+      expect(response.status(), await response.text()).toBe(201);
+      return response.json();
+    });
+  },
+
+  // A customer this test owns, with no cart and no orders.
+  ownCustomer: async ({ makeCustomer }, use) => {
+    await use(await makeCustomer());
+  },
+
+  // Details for an account the test makes through the sign-up form. Only the server
+  // knows its id, so after the test the fixture logs in with the details, in a request
+  // context of its own, and deletes the account it finds. A 401 means none was made.
+  newAccount: async ({ playwright, testControls }, use, testInfo) => {
+    const { name, email, password } = aCustomer();
+    await use({ name, email, password });
+    const probe = await playwright.request.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
+    try {
+      const login = await probe.post('/api/auth/login', { data: { email, password } });
+      if (login.status() === 401) return;
+      expect(login.status(), `Teardown could not log in as ${email} to delete the account: ${await login.text()}`).toBe(200);
+      const me = await (await probe.get('/api/auth/me')).json();
+      await deleteAll(testControls, 'customers', [{ id: me.account.id, label: email }]);
+    } finally {
+      await probe.dispose();
+    }
   },
 
   // The test's own page, starting from the admin session the setup project saved.
@@ -220,16 +271,18 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   },
 
   // The test's own page, on the cart, holding one of each product in cartProducts.
+  // page.request shares the page's cookies, so the cart it fills is the page's own.
   cartPage: async ({ page, cartProducts }, use) => {
-    for (const [index, slug] of cartProducts.entries()) {
-      const count = index + 1;
-      await page.goto(`/products/${slug}`);
-      await page.getByRole('button', { name: 'Add to cart' }).click();
-      await expect(new Header(page).cartLink(count)).toBeVisible();
+    for (const slug of cartProducts) {
+      const found = await page.request.get<TestProduct>(`/api/products/${slug}`);
+      expect(found.status(), `No product ${slug} in cartProducts: ${await found.text()}`).toBe(200);
+      const product = await found.json();
+      const added = await page.request.post('/api/cart/items', { data: line(product) });
+      expect(added.status(), await added.text()).toBe(201);
     }
     await page.goto('/cart');
     await use(page);
   },
 });
 
-export type { Locator, Page };
+export type { Locator, Page, TestCustomer, TestOrder, TestProduct };
