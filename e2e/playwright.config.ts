@@ -51,12 +51,14 @@ export default defineConfig<FernhillOptions>({
     // Every test, on desktop Chromium. The API tests run here alone: they open no page.
     // Pictures (tests/visual) run in Chromium only, here and in mobile-chrome: a baseline
     // belongs to one engine, and the two layouts are where Fernhill's pictures differ.
+    // Accessibility scans (tests/a11y) run in the same two: axe reads the page's markup and
+    // styles, which the layout changes and the engine rarely does.
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
     // WebKit, the engine Safari is built on, at a desktop size. Not Safari itself.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testIgnore: ['**/tests/api/**', '**/tests/visual/**'],
+      testIgnore: ['**/tests/api/**', '**/tests/visual/**', '**/tests/a11y/**'],
       dependencies: ['setup'],
     },
     // Customers on phones, in Fernhill's phone layout. Staff work at desks, so the admin
@@ -70,14 +72,14 @@ export default defineConfig<FernhillOptions>({
     {
       name: 'mobile-safari',
       use: { ...devices['iPhone 15'] },
-      testIgnore: ['**/tests/api/**', '**/tests/admin/**', '**/tests/visual/**'],
+      testIgnore: ['**/tests/api/**', '**/tests/admin/**', '**/tests/visual/**', '**/tests/a11y/**'],
       dependencies: ['setup'],
     },
     // Runs only when chosen: npx playwright test --project=firefox.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testIgnore: ['**/tests/api/**', '**/tests/visual/**'],
+      testIgnore: ['**/tests/api/**', '**/tests/visual/**', '**/tests/a11y/**'],
       dependencies: ['setup'],
       default: false,
     },

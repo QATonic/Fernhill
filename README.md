@@ -11,15 +11,16 @@
 ## How the suite is organized
 
 One spec file per feature. `e2e/tests/storefront/`, `e2e/tests/account/` and `e2e/tests/admin/` group specs by who
-uses the page; `e2e/tests/api/` and `e2e/tests/visual/` group them by the kind of check. A `describe` block names the state
+uses the page; `e2e/tests/api/`, `e2e/tests/visual/` and `e2e/tests/a11y/` group them by the kind of check. A `describe` block names the state
 its tests start from, and builds that state again for each test, with a hook or with a fixture option. No test
 relies on another test having run, on a page made in `beforeAll` or on a variable another test set. Tags name a
-purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page and the screenshot tests
+purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page, the screenshot tests and the accessibility checks
 (`npm run test:smoke`, which runs the setup project too); select a feature by its path. Before you trust a change, run
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
-Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright. When a spec needs a Playwright type,
-`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup components pages data api` prints nothing. A test
+Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright or axe. When a spec needs a Playwright
+type, `fixtures/index.ts` exports it too; in `e2e/`,
+`grep -rnE "from '(@playwright/test|@axe-core/playwright)'" tests setup components pages data api` prints nothing. A test
 asks for what it needs by name, and asks for one page fixture at most: `cartPage`, `adminPage`, `supportPage` or
 `customerPage`.
 
@@ -50,6 +51,7 @@ The fixtures:
 | `newAccount` | Test | Details for an account the test makes through the sign-up form; the account is deleted after the test |
 | `armFault` | Test | A function that arms one of Fernhill's faults, `search-slow` or `order-submit-500`, for `ownCustomer`; deleting the customer clears it |
 | `stubPaymentFrame` | Test | A function that replaces the payment frame on the test's page with a stub that hands the page a new real token for a card each time the frame loads |
+| `makeAxeBuilder` | Test | A function that returns an axe scan of the test's own page, limited to WCAG 2.2 A and AA; it makes no data |
 | `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
 
 A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
@@ -98,6 +100,15 @@ baselines are published with the repository. Baselines are made and committed on
 change that made them. Update one only after reading its diff in the HTML report, with
 `npx playwright test tests/visual --update-snapshots=changed`, and never in CI.
 
+Accessibility. A scan is axe through `makeAxeBuilder`, run on a page in a named state: wait for the content the scan
+is for, and open the navigation in the phone layout, before `analyze()`. `expect(results).toHaveNoViolations(known)`
+fails on a violation not in the list and on a known finding no longer found. A known finding names the rule, axe's
+selector for the element when it is one, and the issue raised with Fernhill's developers; never switch a rule off in
+a test. An aria snapshot holds the tree of one page-layer part; a keyboard check walks one path through
+`page.keyboard`. Scans run in `chromium` and `mobile-chrome`, in `e2e/tests/a11y/`; a staff page's scan goes with its
+spec in `e2e/tests/admin/`. `@axe-core/playwright` and `axe-core` are pinned to exact versions and upgraded in a
+commit of their own that reads every new finding.
+
 Some parts of the app are not the page: the payment frame, a browser dialog, a download, a new tab, the page's clock
 and the tab's storage. Each has its own handle, and two rules cover them. Listen before the action: register a dialog
 handler with `once`, and start a wait for a download or a popup, before the click that causes it. The page's clock is
@@ -127,13 +138,13 @@ imports from `e2e/fixtures/index.ts` too, and imports types only; in `e2e/`,
 | `components/product-card.ts` | `ProductCard`: one product's card in a list, by the product's exact name |
 | `components/login-form.ts` | `LoginForm`: the login form and `logIn()`, which fills and sends it |
 | `components/order-summary.ts` | `OrderSummary`: the cart's order summary, its subtotal, shipping and total |
-| `components/payment-frame.ts` | `PaymentFrame`: the card form inside the payment frame, from another origin, and `pay()`, which fills and sends it |
+| `components/payment-frame.ts` | `PaymentFrame`: the card form inside the payment frame, from another origin, its first field and `pay()`, which fills and sends it |
 | `pages/search-results.page.ts` | `SearchResults`: `/search`, its filters, `showFilters()`, `filterByCategory()`, `filterByPrice()` and `card()` |
 | `pages/product-editor.page.ts` | `ProductEditor`: the admin form for a product, for any staff page |
 | `pages/checkout.page.ts` | `Checkout`: `/checkout`, `enterAddress()`, the payment frame, the card summary, "Place order" and the page's message |
 
-`expect` from the fixtures file adds one custom matcher, `toAddUp()`: an `OrderSummary` whose subtotal and shipping
-add up to its total.
+`expect` from the fixtures file adds two custom matchers: `toAddUp()`, an `OrderSummary` whose subtotal and shipping
+add up to its total, and `toHaveNoViolations(known)`, a scan with no violations but the known ones.
 
 Chapter 7 merged the 16 spec files of Chapters 2 to 6 into these 6, keeping every test's title. The counts are
 those at `ch07-end`; `npx playwright test --list` gives today's.
@@ -158,6 +169,7 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `storefront/payment.spec.ts` | 2 | Chapter 14 |
 | `visual/storefront.spec.ts` | 2 | Chapter 16 |
 | `visual/account.spec.ts` | 1 | Chapter 16 |
+| `a11y/storefront.spec.ts` | 8 | Chapter 17 |
 
 ## Chapter tags
 

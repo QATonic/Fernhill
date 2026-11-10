@@ -10,12 +10,16 @@ import {
   type Page,
   type WebSocketRoute,
 } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import type { OrderSummary } from '../components/order-summary';
 import { FernhillApi } from '../api/fernhill-api';
 import { aCustomer, type CustomerData, type TestCustomer } from '../data/customers';
 import { anOrder, type OrderData, type TestOrder } from '../data/orders';
 import { aCard, type CardData } from '../data/payments';
 import { aProduct, line, type ProductData, type TestProduct } from '../data/products';
+
+// What a scan returns.
+type AxeResults = Awaited<ReturnType<AxeBuilder['analyze']>>;
 
 // An amount as the page shows it, such as "$1,234.50", in cents.
 function cents(text: string | null): number {
@@ -56,7 +60,41 @@ export const expect = baseExpect.extend({
         `Expected subtotal ${subtotal} and shipping ${shipping} ${this.isNot ? 'not ' : ''}to add up to total ${total}, in cents`,
     };
   },
+
+  // A scan with no violations but the known ones. A known finding names the rule and, when it
+  // is one element, axe's selector for that element. A known finding that is no longer found
+  // fails too, so that the list stays true once the developers fix it.
+  toHaveNoViolations(results: AxeResults, known: KnownFinding[] = []) {
+    const covers = (k: KnownFinding, f: { rule: string; target: string }) =>
+      k.rule === f.rule && (k.target === undefined || k.target === f.target);
+    // One entry per element: the rule, where it is, what it is and why axe failed it.
+    const found = results.violations.flatMap((v) =>
+      v.nodes.map((n) => {
+        const target = n.target.join(' ');
+        const why = (n.failureSummary ?? '').replace(/\n\s*/g, ' ');
+        return { rule: v.id, target, line: `${v.id} (${v.impact}) at ${target}: ${v.help}\n    ${n.html}\n    ${why}` };
+      }),
+    );
+    const unexpected = found.filter((f) => !known.some((k) => covers(k, f))).map((f) => f.line);
+    const gone = known
+      .filter((k) => !found.some((f) => covers(k, f)))
+      .map((k) => `known finding no longer found, remove it: ${k.rule}${k.target ? ` at ${k.target}` : ''} (${k.issue})`);
+    const problems = [...unexpected, ...gone];
+    return {
+      name: 'toHaveNoViolations',
+      pass: problems.length === 0,
+      message: () => (this.isNot ? 'Expected violations beyond the known ones, and found none' : problems.join('\n')),
+    };
+  },
 });
+
+// A violation reviewed and raised with Fernhill's developers: the rule, axe's selector for the
+// element when the finding is one element, and the issue raised.
+export interface KnownFinding {
+  rule: string;
+  target?: string;
+  issue: string;
+}
 
 // A seeded staff account. Its password comes from the environment.
 export interface StaffAccount {
@@ -87,6 +125,7 @@ interface FernhillFixtures {
   newAccount: { name: string; email: string; password: string };
   armFault: (fault: 'search-slow' | 'order-submit-500', options?: { delayMs?: number; times?: number }) => Promise<void>;
   stubPaymentFrame: (card?: CardData) => Promise<void>;
+  makeAxeBuilder: () => AxeBuilder;
 }
 
 interface FernhillWorkerFixtures {
@@ -278,6 +317,15 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
         });
       });
     });
+  },
+
+  // A scan of the test's own page, limited to WCAG 2.2 A and AA. Scan the page in the state
+  // under test: axe checks only what is in the page when it runs. The name is the one
+  // Playwright's accessibility guide uses; unlike makeProduct, it makes nothing to delete.
+  // options() replaces every earlier choice, these tags included, and each disableRules()
+  // replaces the last: a test that calls either undoes what the fixture chose.
+  makeAxeBuilder: async ({ page }, use) => {
+    await use(() => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']));
   },
 
   // The test's own page, starting from the admin session the setup project saved.
