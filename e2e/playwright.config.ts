@@ -122,6 +122,6 @@ export default defineConfig<FernhillOptions>({
     },
   ],
   // Only the suite's own copy is built and started here. Any other copy is already running,
-  // and the setup project checks that it answers.
+  // and the target check asks whether it answers.
   webServer: environment.suiteCopy ? suiteCopyServer() : undefined,
 });
