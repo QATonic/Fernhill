@@ -5,6 +5,7 @@ import {
   type APIRequest,
   type APIRequestContext,
   type BrowserContext,
+  type FrameLocator,
   type Locator,
   type Page,
   type WebSocketRoute,
@@ -362,4 +363,4 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   },
 });
 
-export type { APIRequestContext, Locator, Page, TestCustomer, TestOrder, TestProduct, WebSocketRoute };
+export type { APIRequestContext, FrameLocator, Locator, Page, TestCustomer, TestOrder, TestProduct, WebSocketRoute };

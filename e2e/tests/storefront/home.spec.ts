@@ -19,3 +19,15 @@ test('the main navigation opens a category', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Packs');
 });
+
+test('Help opens in a new tab and leaves the page open', async ({ page }) => {
+  await page.goto('/');
+
+  // The link has target="_blank": the help page is a second page in the same context.
+  const opening = page.waitForEvent('popup');
+  await page.getByRole('link', { name: 'Help' }).click();
+  const help = await opening;
+
+  await expect(help.getByRole('heading', { level: 1 })).toHaveText('Help');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gear for the long way round');
+});

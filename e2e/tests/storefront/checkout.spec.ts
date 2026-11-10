@@ -50,3 +50,23 @@ test('an order whose answer is lost is not called unpaid', async ({ customerPage
   await expect(checkout.message.getByRole('link', { name: 'Go to your orders' })).toBeVisible();
   expect(await (await api.orders()).json()).toHaveLength(1);
 });
+
+test('the confirmation shows once, and a reload opens the order', async ({ customerPage, makeProduct, stubPaymentFrame }) => {
+  const lantern = await makeProduct({ price: 4200 });
+  const api = new FernhillApi(customerPage.request);
+  const added = await api.addToCart(line(lantern));
+  expect(added.status(), await added.text()).toBe(201);
+  await stubPaymentFrame();
+
+  const checkout = new Checkout(customerPage);
+  await checkout.open();
+  await checkout.enterAddress(anAddress());
+  await expect(checkout.cardSummary).toHaveText('Card ending 4242');
+  await checkout.placeOrder.click();
+  await expect(customerPage.getByRole('heading', { level: 1 })).toHaveText('Thank you for your order');
+
+  // The page keeps "just ordered" in this tab's sessionStorage and forgets it once shown.
+  await customerPage.reload();
+  const [order] = await (await api.orders()).json();
+  await expect(customerPage).toHaveURL(`/account/orders/${order.id}`);
+});

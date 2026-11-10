@@ -79,6 +79,14 @@ read back through `FernhillApi`. A route is added before the action that sends i
 see what a server sends go in `e2e/recordings/`, which git ignores; they hold session cookies, so treat them as
 traces.
 
+Some parts of the app are not the page: the payment frame, a browser dialog, a download, a new tab, the page's clock
+and the tab's storage. Each has its own handle, and two rules cover them. Listen before the action: register a dialog
+handler with `once`, and start a wait for a download or a popup, before the click that causes it. The page's clock is
+the page's alone: install it before `goto()`, move it only once the answers that set a deadline have arrived, and only
+on a customer's page; Fernhill's own clock runs on. `stubPaymentFrame` stays in the tests whose claims are about the
+order; `storefront/payment.spec.ts` pays through the real frame and is the stub's guard. A downloaded file is saved
+with `testInfo.outputPath()` and read for what it says. A test that shows a time sets `timezoneId`.
+
 The page layer names the parts of Fernhill's pages that tests share. A component is one part of a page that tests
 drive on its own, in `e2e/components/`; a page object is a whole page that several tests open, in
 `e2e/pages/*.page.ts`, and it can hand out components. A part goes into the page layer when two or more files act on
@@ -99,9 +107,10 @@ imports from `e2e/fixtures/index.ts` too, and imports types only; in `e2e/`,
 | `components/product-card.ts` | `ProductCard`: one product's card in a list, by the product's exact name |
 | `components/login-form.ts` | `LoginForm`: the login form and `logIn()`, which fills and sends it |
 | `components/order-summary.ts` | `OrderSummary`: the cart's order summary, its subtotal, shipping and total |
+| `components/payment-frame.ts` | `PaymentFrame`: the card form inside the payment frame, from another origin, and `pay()`, which fills and sends it |
 | `pages/search-results.page.ts` | `SearchResults`: `/search`, its filters, `filterByCategory()`, `filterByPrice()` and `card()` |
 | `pages/product-editor.page.ts` | `ProductEditor`: the admin form for a product, for any staff page |
-| `pages/checkout.page.ts` | `Checkout`: `/checkout`, `enterAddress()`, the card summary, "Place order" and the page's message |
+| `pages/checkout.page.ts` | `Checkout`: `/checkout`, `enterAddress()`, the payment frame, the card summary, "Place order" and the page's message |
 
 `expect` from the fixtures file adds one custom matcher, `toAddUp()`: an `OrderSummary` whose subtotal and shipping
 add up to its total.
@@ -126,6 +135,7 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `api/roles.spec.ts` | 4 | Chapter 12 |
 | `api/orders.spec.ts` | 3 | Chapter 12 |
 | `storefront/checkout.spec.ts` | 2 | Chapter 13 |
+| `storefront/payment.spec.ts` | 2 | Chapter 14 |
 
 ## Chapter tags
 

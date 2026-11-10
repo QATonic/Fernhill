@@ -56,6 +56,27 @@ test.describe('with a spork and a mug in the cart', () => {
   // cartPage puts one of each in the cart, in this test's own browser context.
   test.use({ cartProducts: ['folding-spork', 'titanium-mug-450'] });
 
+  test('clearing the cart asks first, then empties it', async ({ cartPage }) => {
+    // The browser's own confirm dialog. Without a handler, Playwright dismisses it.
+    let asked = '';
+    cartPage.once('dialog', async (dialog) => {
+      asked = dialog.message();
+      await dialog.accept();
+    });
+    await cartPage.getByRole('button', { name: 'Clear cart' }).click();
+
+    await expect(cartPage.getByText('Your cart is empty.')).toBeVisible();
+    expect(asked).toBe('Remove everything from your cart?');
+  });
+
+  test('a cart stays as it was when clearing is cancelled', async ({ cartPage }) => {
+    cartPage.once('dialog', (dialog) => dialog.dismiss());
+    await cartPage.getByRole('button', { name: 'Clear cart' }).click();
+
+    await expect(new Header(cartPage).cartLink(2)).toBeVisible();
+    await expect(cartPage.getByRole('heading', { name: 'Folding Spork' })).toBeVisible();
+  });
+
   test('a cart line can be changed from the keyboard and removed', async ({ cartPage }) => {
     // A customer using the keyboard raises the spork's quantity with the arrow key.
     await cartPage.getByRole('spinbutton', { name: 'Quantity of Folding Spork' }).press('ArrowUp');
