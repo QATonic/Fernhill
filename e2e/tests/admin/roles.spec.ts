@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { ProductEditor } from '../../pages/product-editor.page';
 
 test('support sees the products but cannot change them', async ({ supportPage, ownProduct }) => {
   await supportPage.goto('/admin/products');
@@ -18,14 +19,15 @@ test('a customer is kept out of the admin', { tag: '@smoke' }, async ({ customer
 });
 
 test('support sees the price the admin saves', async ({ adminPage, ownProduct, secondRole }) => {
-  await adminPage.goto(`/admin/products/${ownProduct.id}`);
-  await adminPage.getByLabel('Price (USD)').fill('31.00');
-  await adminPage.getByRole('button', { name: 'Save changes' }).click();
-  await expect(adminPage.getByRole('status').getByText(`Saved ${ownProduct.name}`)).toBeVisible();
+  const editor = new ProductEditor(adminPage);
+  await editor.open(ownProduct.id);
+  await editor.price.fill('31.00');
+  await editor.save.click();
+  await expect(editor.savedMessage(ownProduct.name)).toBeVisible();
 
   // Support, in a browser context of its own, sees the new price and cannot change it.
-  const support = await secondRole('support');
-  await support.goto(`/admin/products/${ownProduct.id}`);
-  await expect(support.getByLabel('Price (USD)')).toHaveValue('31.00');
-  await expect(support.getByLabel('Price (USD)')).toBeDisabled();
+  const asSupport = new ProductEditor(await secondRole('support'));
+  await asSupport.open(ownProduct.id);
+  await expect(asSupport.price).toHaveValue('31.00');
+  await expect(asSupport.price).toBeDisabled();
 });

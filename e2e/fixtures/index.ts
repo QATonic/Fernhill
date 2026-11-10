@@ -1,5 +1,56 @@
 import path from 'node:path';
-import { test as base, expect, type APIRequest, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import {
+  test as base,
+  expect as baseExpect,
+  type APIRequest,
+  type APIRequestContext,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+import { Header } from '../components/header';
+import type { OrderSummary } from '../components/order-summary';
+
+// An amount as the page shows it, such as "$1,234.50", in cents.
+function cents(text: string | null): number {
+  return Math.round(Number((text ?? '').replace(/[^0-9.]/g, '')) * 100);
+}
+
+// Playwright's expect, with the suite's own matchers.
+export const expect = baseExpect.extend({
+  // An order summary whose subtotal and shipping add up to its total. Fernhill draws the
+  // three amounts together, but they are read one at a time and a save can land between
+  // two reads, so they are read again until they give the answer expected. The amounts
+  // before a change add up too: check first what only the change makes true.
+  async toAddUp(summary: OrderSummary, options: { timeout?: number } = {}) {
+    const amount = async (field: Locator) => cents(await field.textContent());
+    let read: { subtotal: number; shipping: number; total: number } | undefined;
+    try {
+      await baseExpect(async () => {
+        read = {
+          subtotal: await amount(summary.subtotal),
+          shipping: await amount(summary.shipping),
+          total: await amount(summary.total),
+        };
+        // Under .not, wait for the amounts to disagree instead.
+        baseExpect(read.subtotal + read.shipping === read.total).toBe(!this.isNot);
+      }).toPass({ timeout: options.timeout ?? this.timeout });
+    } catch {
+      // Reported below, with the amounts read last.
+    }
+    if (!read) {
+      // Nothing to check fails with and without .not.
+      return { name: 'toAddUp', pass: this.isNot, message: () => `Found no amounts to read in ${summary.root}` };
+    }
+    const { subtotal, shipping, total } = read;
+    return {
+      name: 'toAddUp',
+      pass: subtotal + shipping === total,
+      message: () =>
+        `Expected subtotal ${subtotal} and shipping ${shipping} ${this.isNot ? 'not ' : ''}to add up to total ${total}, in cents`,
+    };
+  },
+});
 
 // What the test controls return for a product. Only the fields the suite reads.
 export interface TestProduct {
@@ -174,12 +225,11 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
       const count = index + 1;
       await page.goto(`/products/${slug}`);
       await page.getByRole('button', { name: 'Add to cart' }).click();
-      await expect(page.getByRole('link', { name: `Cart, ${count} item${count === 1 ? '' : 's'}` })).toBeVisible();
+      await expect(new Header(page).cartLink(count)).toBeVisible();
     }
     await page.goto('/cart');
     await use(page);
   },
 });
 
-export { expect };
-export type { Page };
+export type { Locator, Page };

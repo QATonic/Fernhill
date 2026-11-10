@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { Header } from '../../components/header';
 
 test('a product page shows what a customer needs before buying', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/products/kestrel-stove');
@@ -28,7 +29,7 @@ test('a size must be chosen before the quantity can change', async ({ page }) =>
   await expect(page.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue('3');
 
   await page.getByRole('button', { name: 'Add to cart' }).click();
-  await expect(page.getByRole('link', { name: 'Cart, 3 items' })).toBeVisible();
+  await expect(new Header(page).cartLink(3)).toBeVisible();
 });
 
 test('a sold-out size cannot be chosen', async ({ page }) => {

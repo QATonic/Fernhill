@@ -18,7 +18,7 @@ purpose, not a place: `@smoke` marks one fast test in each spec file except the 
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
 Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright. When a spec needs a Playwright type,
-`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup` prints nothing. A test
+`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup components pages` prints nothing. A test
 asks for what it needs by name, and asks for one page fixture at most: `cartPage`, `adminPage`, `supportPage` or
 `customerPage`.
 
@@ -44,6 +44,32 @@ The fixtures:
 | `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
 
 A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
+
+The page layer names the parts of Fernhill's pages that tests share. A component is one part of a page that tests
+drive on its own, in `e2e/components/`; a page object is a whole page that several tests open, in
+`e2e/pages/*.page.ts`, and it can hand out components. A part goes into the page layer when two or more files act on
+it or check it, unless it is a single element that its role and name already describe, or when finding it takes
+markup knowledge. Three rules:
+
+1. Hand tests locators, not what the page shows.
+2. Act, and leave every check to the test: the page layer holds no `expect`.
+3. Never decide who is logged in: a page object works for whoever owns the `Page` it is given.
+
+A test builds a class with `new`, on the page fixture it asked for: `new ProductEditor(adminPage)`. The page layer
+imports from `e2e/fixtures/index.ts` too, and imports types only; in `e2e/`,
+`grep -rn "from '../fixtures'" components pages | grep -v "import type"` prints nothing.
+
+| Page layer | What it names |
+| --- | --- |
+| `components/header.ts` | `Header`: the search box, the main navigation, "Menu" and the cart link by its count |
+| `components/product-card.ts` | `ProductCard`: one product's card in a list, by the product's exact name |
+| `components/login-form.ts` | `LoginForm`: the login form and `logIn()`, which fills and sends it |
+| `components/order-summary.ts` | `OrderSummary`: the cart's order summary, its subtotal, shipping and total |
+| `pages/search-results.page.ts` | `SearchResults`: `/search`, its filters, `filterByCategory()`, `filterByPrice()` and `card()` |
+| `pages/product-editor.page.ts` | `ProductEditor`: the admin form for a product, for any staff page |
+
+`expect` from the fixtures file adds one custom matcher, `toAddUp()`: an `OrderSummary` whose subtotal and shipping
+add up to its total.
 
 Chapter 7 merged the 16 spec files of Chapters 2 to 6 into these 6, keeping every test's title. The counts are
 those at `ch07-end`; `npx playwright test --list` gives today's.

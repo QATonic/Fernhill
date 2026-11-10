@@ -1,4 +1,5 @@
 import { test as setup, expect, sessionFile, type Page, type StaffAccount } from '../fixtures';
+import { LoginForm } from '../components/login-form';
 
 // The staff login form, used once per role per run.
 async function logIn(page: Page, account: StaffAccount) {
@@ -6,9 +7,7 @@ async function logIn(page: Page, account: StaffAccount) {
     throw new Error(`${account.email} has no password. Set it in playwright.config.ts from the environment.`);
   }
   await page.goto('/login');
-  await page.getByLabel('Email').fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
-  await page.getByRole('button', { name: 'Log in' }).click();
+  await new LoginForm(page).logIn(account);
   await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
 }
 

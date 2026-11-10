@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { Header } from '../../components/header';
 
 test('home page shows the store tagline', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/');
@@ -14,8 +15,7 @@ test('the main navigation opens a category', async ({ page }) => {
   await page.getByRole('button', { name: 'Next slide' }).click();
 
   // Scoped to the header: the customer is choosing from the main navigation.
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.getByRole('link', { name: 'Packs' }).click();
+  await new Header(page).mainNav.getByRole('link', { name: 'Packs' }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Packs');
 });

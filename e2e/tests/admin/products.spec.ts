@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { ProductEditor } from '../../pages/product-editor.page';
 
 test('the products table shows the stock of named products', { tag: '@smoke' }, async ({ adminPage }) => {
   await adminPage.goto('/admin/products');
@@ -15,17 +16,18 @@ test('the product address cannot be edited', async ({ adminPage }) => {
   await adminPage.goto('/admin/products');
   await adminPage.getByRole('button', { name: 'Edit Folding Spork', exact: true }).click();
 
-  const address = adminPage.getByLabel('Product address');
+  const { address } = new ProductEditor(adminPage);
   await expect(address).toHaveValue('/products/folding-spork');
   await expect(address).not.toBeEditable();
 });
 
 test('a price change shows in the store', async ({ adminPage, ownProduct }) => {
   // A product this test owns, so changing it cannot disturb another test.
-  await adminPage.goto(`/admin/products/${ownProduct.id}`);
-  await adminPage.getByLabel('Price (USD)').fill('31.00');
-  await adminPage.getByRole('button', { name: 'Save changes' }).click();
-  await expect(adminPage.getByRole('status').getByText(`Saved ${ownProduct.name}`)).toBeVisible();
+  const editor = new ProductEditor(adminPage);
+  await editor.open(ownProduct.id);
+  await editor.price.fill('31.00');
+  await editor.save.click();
+  await expect(editor.savedMessage(ownProduct.name)).toBeVisible();
 
   await adminPage.goto(`/products/${ownProduct.slug}`);
   await expect(adminPage.getByTestId('price')).toHaveText('$31.00');
