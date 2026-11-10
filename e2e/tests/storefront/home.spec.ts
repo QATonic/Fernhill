@@ -15,7 +15,9 @@ test('the main navigation opens a category', async ({ page }) => {
   await page.getByRole('button', { name: 'Next slide' }).click();
 
   // Scoped to the header: the customer is choosing from the main navigation.
-  await new Header(page).mainNav.getByRole('link', { name: 'Packs' }).click();
+  const header = new Header(page);
+  await header.showNavigation();
+  await header.mainNav.getByRole('link', { name: 'Packs' }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Packs');
 });

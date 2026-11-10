@@ -7,7 +7,9 @@ import { line } from '../../data/products';
 test('cart total follows a quantity change', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/products/folding-spork');
   await page.getByRole('button', { name: 'Add to cart' }).click();
-  await new Header(page).cartLink(1).click();
+  const header = new Header(page);
+  await header.showNavigation();
+  await header.cartLink(1).click();
 
   await page.getByLabel('Quantity of Folding Spork').fill('4');
 
@@ -49,7 +51,9 @@ test('a product added while the cart loads stays in the cart', async ({ page }) 
   release();
   await (await loaded).finished();
 
-  await expect(new Header(page).cartLink(1)).toBeVisible();
+  const header = new Header(page);
+  await header.showNavigation();
+  await expect(header.cartLink(1)).toBeVisible();
 });
 
 test.describe('with a spork and a mug in the cart', () => {
@@ -73,7 +77,9 @@ test.describe('with a spork and a mug in the cart', () => {
     cartPage.once('dialog', (dialog) => dialog.dismiss());
     await cartPage.getByRole('button', { name: 'Clear cart' }).click();
 
-    await expect(new Header(cartPage).cartLink(2)).toBeVisible();
+    const header = new Header(cartPage);
+    await header.showNavigation();
+    await expect(header.cartLink(2)).toBeVisible();
     await expect(cartPage.getByRole('heading', { name: 'Folding Spork' })).toBeVisible();
   });
 

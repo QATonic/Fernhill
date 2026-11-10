@@ -6,7 +6,7 @@
 - `e2e/` is the book's Playwright Test suite, built chapter by chapter from Chapter 2. For every run it builds
   Fernhill, writes fresh seed data and starts its own copy on ports 3100 and 3101, with settings from `e2e/.env`
   only (never `app/.env`). To run it: run `npm install` in `app/` once, copy `e2e/.env.example` to `e2e/.env`,
-  then run `npm install`, `npx playwright install chromium` and `npx playwright test` in `e2e/`.
+  then run `npm install`, `npx playwright install chromium webkit` and `npx playwright test` in `e2e/`.
 
 ## How the suite is organized
 
@@ -79,6 +79,16 @@ read back through `FernhillApi`. A route is added before the action that sends i
 see what a server sends go in `e2e/recordings/`, which git ignores; they hold session cookies, so treat them as
 traces.
 
+The suite runs in four projects by default, each named for the risk it covers: `chromium` (every test, on desktop
+Chromium; the API tests run here alone), `webkit` (the engine Safari is built on, at a desktop size), and
+`mobile-chrome` (Pixel 7) and `mobile-safari` (iPhone 15), which run the customer's tests in Fernhill's phone layout;
+staff pages are tested at desktop sizes. `firefox` runs only when chosen, with `--project=firefox` after
+`npx playwright install firefox`. The setup project runs in desktop Chromium whichever projects are chosen. Fernhill
+picks its layout by width alone, so a test asks `inPhoneLayout(page)`, never `isMobile`; a test that exists in one
+layout skips in the other with a reason. A difference in one engine is marked with `test.fail(browserName === …)` and
+an `issue` annotation, never branched on. `npm run test:smoke` runs in every default project, so it needs WebKit
+unless you give it a `--project`.
+
 Some parts of the app are not the page: the payment frame, a browser dialog, a download, a new tab, the page's clock
 and the tab's storage. Each has its own handle, and two rules cover them. Listen before the action: register a dialog
 handler with `once`, and start a wait for a download or a popup, before the click that causes it. The page's clock is
@@ -103,12 +113,13 @@ imports from `e2e/fixtures/index.ts` too, and imports types only; in `e2e/`,
 
 | Page layer | What it names |
 | --- | --- |
-| `components/header.ts` | `Header`: the search box, the main navigation, "Menu" and the cart link by its count |
+| `components/header.ts` | `Header`: the search box, the main navigation, "Menu", `showNavigation()` and the cart link by its count |
+| `components/layout.ts` | `inPhoneLayout()`: whether Fernhill shows its phone layout, which width alone decides (below 768 px) |
 | `components/product-card.ts` | `ProductCard`: one product's card in a list, by the product's exact name |
 | `components/login-form.ts` | `LoginForm`: the login form and `logIn()`, which fills and sends it |
 | `components/order-summary.ts` | `OrderSummary`: the cart's order summary, its subtotal, shipping and total |
 | `components/payment-frame.ts` | `PaymentFrame`: the card form inside the payment frame, from another origin, and `pay()`, which fills and sends it |
-| `pages/search-results.page.ts` | `SearchResults`: `/search`, its filters, `filterByCategory()`, `filterByPrice()` and `card()` |
+| `pages/search-results.page.ts` | `SearchResults`: `/search`, its filters, `showFilters()`, `filterByCategory()`, `filterByPrice()` and `card()` |
 | `pages/product-editor.page.ts` | `ProductEditor`: the admin form for a product, for any staff page |
 | `pages/checkout.page.ts` | `Checkout`: `/checkout`, `enterAddress()`, the payment frame, the card summary, "Place order" and the page's message |
 

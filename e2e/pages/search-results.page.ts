@@ -1,5 +1,6 @@
 import { ProductCard } from '../components/product-card';
 import type { Locator, Page } from '../fixtures';
+import { inPhoneLayout } from '../components/layout';
 
 // /search, by query or by category: the heading, the result count, the filters and the cards.
 export class SearchResults {
@@ -29,14 +30,23 @@ export class SearchResults {
     await this.page.goto(query ? `/search?${query}` : '/search');
   }
 
-  // Chooses a category and applies the filters. In the phone layout, open the drawer first.
+  // In the phone layout, opens the filters drawer, which applying the filters closes. Call it
+  // once, and never before filterByCategory() or filterByPrice(), which call it: the open
+  // drawer covers "Filters". In the wide layout the filters always show.
+  async showFilters() {
+    if (inPhoneLayout(this.page)) await this.openFilters.click();
+  }
+
+  // Chooses a category and applies the filters.
   async filterByCategory(label: string) {
+    await this.showFilters();
     await this.category.selectOption({ label });
     await this.applyFilters.click();
   }
 
   // Fills both price fields and applies the filters. What the page does next is the test's to check.
   async filterByPrice(minimum: string, maximum: string) {
+    await this.showFilters();
     await this.minimumPrice.fill(minimum);
     await this.maximumPrice.fill(maximum);
     await this.applyFilters.click();

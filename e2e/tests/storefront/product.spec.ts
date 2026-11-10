@@ -29,7 +29,9 @@ test('a size must be chosen before the quantity can change', async ({ page }) =>
   await expect(page.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue('3');
 
   await page.getByRole('button', { name: 'Add to cart' }).click();
-  await expect(new Header(page).cartLink(3)).toBeVisible();
+  const header = new Header(page);
+  await header.showNavigation();
+  await expect(header.cartLink(3)).toBeVisible();
 });
 
 test('a sold-out size cannot be chosen', async ({ page }) => {

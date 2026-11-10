@@ -2,6 +2,7 @@ import { test, expect } from '../../fixtures';
 import { Header } from '../../components/header';
 import { OrderSummary } from '../../components/order-summary';
 import { SearchResults } from '../../pages/search-results.page';
+import { inPhoneLayout } from '../../components/layout';
 
 // Fernhill's answer to a request it cannot serve, as its error handler sends it.
 const serverError = { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong on our side.' } };
@@ -41,7 +42,9 @@ test('a product can be added to the cart from the results page', async ({ page }
   await results.open({ category: 'packs' });
 
   await results.card('Wren 12 Hip Pack').addToCart.click();
-  await new Header(page).cartLink(1).click();
+  const header = new Header(page);
+  await header.showNavigation();
+  await header.cartLink(1).click();
 
   // $49.00 plus $9.00 shipping.
   await expect(new OrderSummary(page).total).toHaveText('$58.00');
@@ -82,25 +85,17 @@ test('a minimum price above the maximum is refused', async ({ page }) => {
   await expect(page).toHaveURL('/search');
 });
 
-test.describe('in the phone layout', () => {
-  // A phone-sized viewport, where the filters panel is a drawer.
-  // Chapter 15 moves these tests into a mobile project.
-  test.use({ viewport: { width: 390, height: 844 } });
+test('a pack can be added from the filtered results in the phone layout', async ({ page }) => {
+  test.skip(!inPhoneLayout(page), 'The filters are a drawer only in the phone layout, below 768 px');
+  const results = new SearchResults(page);
+  await results.open();
+  // Applying the filters must also close the drawer: its backdrop would take the click on the card.
+  await results.filterByCategory('Packs');
+  await expect(results.heading).toHaveText('Packs');
 
-  test('a pack can be added from the filtered results in the phone layout', async ({ page }) => {
-    const results = new SearchResults(page);
-    await results.open();
-    // A closed drawer hides the form, so without this click filterByCategory() times out
-    // waiting for the "Category" field.
-    await results.openFilters.click();
-    // Applying the filters also closes the drawer and its backdrop.
-    await results.filterByCategory('Packs');
-    await expect(results.heading).toHaveText('Packs');
+  await results.card('Wren 12 Hip Pack').addToCart.click();
 
-    await results.card('Wren 12 Hip Pack').addToCart.click();
-
-    const header = new Header(page);
-    await header.menu.click();
-    await expect(header.cartLink(1)).toBeVisible();
-  });
+  const header = new Header(page);
+  await header.showNavigation();
+  await expect(header.cartLink(1)).toBeVisible();
 });

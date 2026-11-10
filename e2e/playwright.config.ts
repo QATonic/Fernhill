@@ -43,11 +43,37 @@ export default defineConfig<FernhillOptions>({
     supportAccount: { email: 'support@fernhill.test', password: required('SUPPORT_PASSWORD') },
   },
   projects: [
-    // Logs in once per run and saves the staff sessions to .auth/, before any test.
+    // Logs in once per run and saves the staff sessions to .auth/, before any test. It runs
+    // in desktop Chromium whichever projects are chosen.
     { name: 'setup', testDir: './setup', testMatch: /.*\.setup\.ts/, teardown: 'teardown' },
     // Runs after every project that depends on setup, and checks that no data was left.
     { name: 'teardown', testDir: './setup', testMatch: /.*\.teardown\.ts/ },
+    // Every test, on desktop Chromium. The API tests run here alone: they open no page.
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+    // WebKit, the engine Safari is built on, at a desktop size. Not Safari itself.
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: '**/tests/api/**', dependencies: ['setup'] },
+    // Customers on phones, in Fernhill's phone layout. Staff work at desks, so the admin
+    // tests stay on the desktop projects.
+    {
+      name: 'mobile-chrome',
+      use: { ...devices['Pixel 7'] },
+      testIgnore: ['**/tests/api/**', '**/tests/admin/**'],
+      dependencies: ['setup'],
+    },
+    {
+      name: 'mobile-safari',
+      use: { ...devices['iPhone 15'] },
+      testIgnore: ['**/tests/api/**', '**/tests/admin/**'],
+      dependencies: ['setup'],
+    },
+    // Runs only when chosen: npx playwright test --project=firefox.
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testIgnore: '**/tests/api/**',
+      dependencies: ['setup'],
+      default: false,
+    },
   ],
   webServer: {
     // Build the app, write a fresh database from the seed, then start it.

@@ -1,4 +1,5 @@
 import type { Locator, Page } from '../fixtures';
+import { inPhoneLayout } from './layout';
 
 // The storefront header on every page: search, the cart link and the main navigation.
 export class Header {
@@ -16,6 +17,13 @@ export class Header {
   // The cart link's name holds its count, singular for 1.
   cartLink(count: number): Locator {
     return this.page.getByRole('link', { name: `Cart, ${count} item${count === 1 ? '' : 's'}` });
+  }
+
+  // In the phone layout, opens "Menu". Fernhill closes the menu whenever the page changes,
+  // so call it on the page the test checks, and once: a second click closes it. In the
+  // wide layout the navigation always shows.
+  async showNavigation() {
+    if (inPhoneLayout(this.page)) await this.menu.click();
   }
 
   async searchFor(term: string) {

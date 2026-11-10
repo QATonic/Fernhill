@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { Header } from '../../components/header';
 import { LoginForm } from '../../components/login-form';
 
 test('a guest who opens their orders logs in and comes back to them', { tag: '@smoke' }, async ({ page, ownCustomer }) => {
@@ -12,6 +13,7 @@ test('a guest who opens their orders logs in and comes back to them', { tag: '@s
 
 test('a customer whose session ends logs in again and comes back', async ({ customerPage, ownCustomer, testControls }) => {
   await customerPage.goto('/');
+  await new Header(customerPage).showNavigation();
   await expect(customerPage.getByRole('link', { name: 'Orders' })).toBeVisible();
 
   // The server ends every session of this customer, as a timeout would.
