@@ -208,9 +208,10 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   supportAccount: [{ email: '', password: '' }, { option: true }],
   cartProducts: [[], { option: true }],
 
-  // The copy of Fernhill this run tests, as the config chose it. Not an option: the base
-  // URL, the server and the saved sessions belong to the whole run, so no project or
-  // group can name another.
+  // The copy of Fernhill this run tests, as the config chose it. The base URL, the server
+  // and the saved sessions belong to the whole run. Not an option, so the config cannot set
+  // it for the run or a project, and a describe group cannot either; a spec file could, with
+  // test.use() at its top, and the suite never does.
   environment: [
     async ({}, use) => {
       await use(chosenEnvironment());
@@ -228,7 +229,8 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
         // options, a saved session among them, unless it says otherwise.
         storageState: { cookies: [], origins: [] },
         // Where the test controls are on, required() in the config has already stopped a
-        // run without the key. Elsewhere no test uses this context: needTestControls() skips it.
+        // run without the key. Elsewhere every test that uses it also asks for a factory, which
+        // skips the test first; a test that needs only the test controls must ask for one too.
         extraHTTPHeaders: environment.testMode ? { 'x-fernhill-test-key': process.env.FERNHILL_TEST_KEY! } : {},
       });
       await use(controls);

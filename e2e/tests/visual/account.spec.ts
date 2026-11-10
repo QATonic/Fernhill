@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures';
 import { line } from '../../data/products';
 
-// A picture shows the seed's products as a fresh copy holds them.
+// The picture holds a product the test makes, drawn as a fresh copy of Fernhill draws it.
 test.skip(({ environment }) => !environment.suiteCopy, 'Pictures need the suite\'s copy of Fernhill, with fresh seed data');
 
 test('an order\'s items, as the customer sees them', async ({ customerPage, ownCustomer, makeProduct, makeOrder }) => {

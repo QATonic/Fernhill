@@ -54,7 +54,7 @@ The fixtures:
 | `stubPaymentFrame` | Test | A function that replaces the payment frame on the test's page with a stub that hands the page a new real token for a card each time the frame loads |
 | `makeAxeBuilder` | Test | A function that returns an axe scan of the test's own page, limited to WCAG 2.2 A and AA; it makes no data |
 | `environment` | Worker | The copy of Fernhill this run tests, from `e2e/environments.ts` and `FERNHILL_ENV`; not an option |
-| `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
+| `testControls` | Worker | A request context for `/api/test` with no cookies, and the test key where the environment has test controls; it holds nothing a test can change |
 
 A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
 
@@ -66,7 +66,7 @@ checks, and a test that checks the order of a list sets the times. The builders 
 fixtures file: in `e2e/`, `grep -rnE "@playwright|/fixtures'" data` prints nothing. After every run, the `teardown`
 project's leak check (`e2e/setup/leaks.teardown.ts`) fails if the suite's copy of Fernhill still holds a customer,
 an order or a test product. Where the environment has no test controls, the factories skip the test that asks, with
-the reason in the report, and the leak check skips too.
+the reason in the report. The leak check counts only on the suite's copy, and skips elsewhere.
 
 The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
 a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,
@@ -101,9 +101,22 @@ keeps its data and has no test controls). Each environment's entry in `e2e/envir
 answers and what it allows; its passwords and test key come from its own settings file (`e2e/.env`,
 `e2e/.env.staging`), which git ignores, or from real environment variables. Tests ask what the environment allows:
 the factories skip without test controls, and pictures, scans and the leak check skip unless the suite started the
-copy itself. Before any test, `e2e/setup/target.setup.ts` checks that the copy answers and that its test controls are
-on or off as the environment says; after the run, `e2e/setup/sessions.teardown.ts` logs out of the saved staff
-sessions. Only `playwright.config.ts` and `e2e/fixtures/index.ts` read `environments.ts`.
+copy itself. Before anything else, the `target` project (`e2e/setup/target.setup.ts`) checks that the copy answers and that its
+test controls are on or off as the environment says; the logins depend on it, so none reaches a copy it rejects.
+After the run, `e2e/setup/sessions.teardown.ts` logs out of the staff sessions the run saved. Only
+`playwright.config.ts` and `e2e/fixtures/index.ts` read `environments.ts`, and no spec sets `environment`; in `e2e/`,
+`grep -rn "environments'" tests setup components pages data api` and `grep -rn "environment:" tests` print nothing.
+The book's staging is a stand-in started by hand from `app/`, with `e2e/.env.staging` holding its two passwords:
+
+```bash
+npm run build
+( export PORT=3200 PAYMENTS_PORT=3201 PAYMENTS_ORIGIN= DATABASE_FILE=./data/staging.sqlite \
+    SESSION_TTL_MINUTES=30 FERNHILL_TEST_MODE= FERNHILL_TEST_KEY=
+  npx tsx --env-file=../e2e/.env.staging server/seed-cli.ts
+  node --env-file=../e2e/.env.staging dist/server.js )
+```
+
+Seed it only the first time; then run `FERNHILL_ENV=staging npx playwright test` in `e2e/`.
 
 Pictures. A screenshot test in `e2e/tests/visual/` pictures one part of a page that the test controls, found by the
 page layer or by role and name, and compares it with a baseline in the `-snapshots` folder beside its spec, one per

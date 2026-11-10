@@ -1,8 +1,14 @@
-import { test as setup, expect } from '../fixtures';
+import { rmSync } from 'node:fs';
+import { test as setup, expect, sessionFile } from '../fixtures';
 
 // Checks, once per run, that the copy of Fernhill at the base URL is up and is the
-// environment the run names. A failure here stops every project that depends on setup.
+// environment the run names. When it fails, the logins and every test project wait unrun.
 setup('the target answers as the environment it is named for', async ({ request, environment }) => {
+  // A session file from an earlier run belongs to a session this run did not make: remove
+  // it, so the teardown ends only sessions this run saved.
+  for (const role of ['admin', 'support'] as const) rmSync(sessionFile(role), { force: true });
+  // Names the copy in the report, passing runs included.
+  setup.info().annotations.push({ type: 'environment', description: `${environment.name} at ${environment.baseURL}` });
   const health = await request.get('/api/health').catch(() => undefined);
   expect(health?.status(), `No Fernhill answers at ${environment.baseURL}. Is the ${environment.name} copy running?`).toBe(200);
   // GET /api/config tells every visitor whether the test controls are on.

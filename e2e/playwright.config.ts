@@ -70,10 +70,20 @@ export default defineConfig<FernhillOptions>({
     supportAccount: { email: environment.staff.support, password: required('SUPPORT_PASSWORD') },
   },
   projects: [
-    // Logs in once per run and saves the staff sessions to .auth/, before any test. It runs
-    // in desktop Chromium whichever projects are chosen.
-    { name: 'setup', testDir: './setup', testMatch: /.*\.setup\.ts/, teardown: 'teardown' },
-    // Runs after every project that depends on setup, and checks that no data was left.
+    // Run-level projects: each runs once per run, whichever projects are chosen, in desktop
+    // Chromium. First the target check: the copy of Fernhill at the base URL answers as the
+    // environment the run names. Nothing that depends on it runs when it fails.
+    { name: 'target', testDir: './setup', testMatch: /target\.setup\.ts/ },
+    // Then the logins: the staff sessions saved to .auth/, before any test.
+    {
+      name: 'setup',
+      testDir: './setup',
+      testMatch: /auth\.setup\.ts/,
+      dependencies: ['target'],
+      teardown: 'teardown',
+    },
+    // After every project that depends on setup: the staff sessions end, and on the suite's
+    // copy of Fernhill the leak check counts what the run left.
     { name: 'teardown', testDir: './setup', testMatch: /.*\.teardown\.ts/ },
     // Every test, on desktop Chromium. The API tests run here alone: they open no page.
     // Pictures (tests/visual) run in Chromium only, here and in mobile-chrome: a baseline
