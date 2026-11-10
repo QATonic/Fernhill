@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { FernhillApi } from '../../api/fernhill-api';
 import { Header } from '../../components/header';
 import { OrderSummary } from '../../components/order-summary';
 import { line } from '../../data/products';
@@ -18,7 +19,7 @@ test('an order of $150.00 or more ships free', async ({ page, makeProduct }) => 
   // Priced at Fernhill's free-shipping line, so the test shows why the order ships free.
   const tent = await makeProduct({ price: 15000 });
   // page.request shares the page's cookies, so the line lands in this page's cart.
-  const added = await page.request.post('/api/cart/items', { data: line(tent) });
+  const added = await new FernhillApi(page.request).addToCart(line(tent));
   expect(added.status(), await added.text()).toBe(201);
 
   await page.goto('/cart');
@@ -59,15 +60,9 @@ test.describe('with a spork and a mug in the cart', () => {
     await expect(new OrderSummary(cartPage).total).toHaveText('$62.00');
 
     // cartPage.request sends the same cookies as the page, so it reads this test's cart.
+    const api = new FernhillApi(cartPage.request);
     await expect
-      .poll(
-        async () => {
-          const response = await cartPage.request.get('/api/cart');
-          const cart = await response.json();
-          return cart.total.amount;
-        },
-        { message: 'server-side cart total, in cents' },
-      )
+      .poll(async () => (await (await api.cart()).json()).total.amount, { message: 'server-side cart total, in cents' })
       .toBe(6200);
   });
 

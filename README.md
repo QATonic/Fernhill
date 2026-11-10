@@ -10,7 +10,7 @@
 
 ## How the suite is organized
 
-One spec file per feature, under `e2e/tests/storefront/`, `e2e/tests/admin/` and `e2e/tests/account/`. A `describe` block names the state
+One spec file per feature, under `e2e/tests/storefront/`, `e2e/tests/admin/`, `e2e/tests/account/` and `e2e/tests/api/`. A `describe` block names the state
 its tests start from, and builds that state again for each test, with a hook or with a fixture option. No test
 relies on another test having run, on a page made in `beforeAll` or on a variable another test set. Tags name a
 purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page
@@ -18,7 +18,7 @@ purpose, not a place: `@smoke` marks one fast test in each spec file except the 
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
 Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright. When a spec needs a Playwright type,
-`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup components pages data` prints nothing. A test
+`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests setup components pages data api` prints nothing. A test
 asks for what it needs by name, and asks for one page fixture at most: `cartPage`, `adminPage`, `supportPage` or
 `customerPage`.
 
@@ -44,6 +44,7 @@ The fixtures:
 | `makeProduct` | Test | A function that makes a product through the test controls; each one is deleted after the test, passed or failed |
 | `makeCustomer` | Test | The same for customers, optionally with a cart; deleting one takes their cart, orders and sessions |
 | `makeOrder` | Test | A function that places an order, with a status and a time, for a customer the test owns |
+| `requestAs` | Test | A function that returns a request context for a guest, a staff role from its saved session, or a customer the test owns; each is disposed of after the test |
 | `newAccount` | Test | Details for an account the test makes through the sign-up form; the account is deleted after the test |
 | `testControls` | Worker | A request context for `/api/test` with the test key and no cookies; it holds nothing a test can change |
 
@@ -58,6 +59,15 @@ fixtures file: in `e2e/`, `grep -rnE "@playwright|/fixtures'" data` prints nothi
 project's leak check (`e2e/setup/leaks.teardown.ts`) fails if the suite's copy of Fernhill still holds a customer,
 an order or a test product.
 
+The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
+a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,
+and who it speaks for is the context it was given: `requestAs(who)` in an API test, `page.request` in a UI test that
+also checks the server. API tests live in `e2e/tests/api/`, one claim per test. Check a response with `toBeOK()` only
+when the context belongs to the test (a guest, a customer it made, the payment frame); check a test-control or staff
+response by its status, `expect(response.status(), await response.text())`, since a failed `toBeOK()` prints the
+context's cookie. The card and address builders are in `e2e/data/payments.ts`. No spec writes an `/api/` path by
+hand.
+
 The page layer names the parts of Fernhill's pages that tests share. A component is one part of a page that tests
 drive on its own, in `e2e/components/`; a page object is a whole page that several tests open, in
 `e2e/pages/*.page.ts`, and it can hand out components. A part goes into the page layer when two or more files act on
@@ -70,7 +80,7 @@ markup knowledge. Three rules:
 
 A test builds a class with `new`, on the page fixture it asked for: `new ProductEditor(adminPage)`. The page layer
 imports from `e2e/fixtures/index.ts` too, and imports types only; in `e2e/`,
-`grep -rn "from '../fixtures'" components pages | grep -v "import type"` prints nothing.
+`grep -rn "from '../fixtures'" components pages api | grep -v "import type"` prints nothing.
 
 | Page layer | What it names |
 | --- | --- |
@@ -101,6 +111,8 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `account/orders.spec.ts` | 1 | Chapter 11 |
 | `account/signup.spec.ts` | 1 | Chapter 11 |
 | `../setup/leaks.teardown.ts` | 1 teardown test | Chapter 11 |
+| `api/roles.spec.ts` | 4 | Chapter 12 |
+| `api/orders.spec.ts` | 3 | Chapter 12 |
 
 ## Chapter tags
 

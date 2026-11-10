@@ -74,6 +74,7 @@ interface FernhillFixtures {
   customerPage: Page;
   cartPage: Page;
   secondRole: (role: 'admin' | 'support') => Promise<Page>;
+  requestAs: (who: 'guest' | 'admin' | 'support' | TestCustomer) => Promise<APIRequestContext>;
   makeProduct: (data?: ProductData) => Promise<TestProduct>;
   ownProduct: TestProduct;
   makeCustomer: (data?: CustomerData) => Promise<TestCustomer>;
@@ -96,7 +97,13 @@ export function sessionFile(role: 'admin' | 'support'): string {
 // failing later on a page it never reached.
 export async function startSavedSession(page: Page, role: 'admin' | 'support') {
   await page.context().setStorageState(sessionFile(role));
-  const me = await page.request.get('/api/auth/me');
+  await expectSessionLogsIn(page.request, role);
+}
+
+// Fails with a message that names the likely causes when a saved staff session no longer
+// logs in. Used by every fixture that hands a test a staff session, in a page or not.
+async function expectSessionLogsIn(request: APIRequestContext, role: 'admin' | 'support') {
+  const me = await request.get('/api/auth/me');
   expect(
     me.status(),
     `The saved ${role} session does not log in. Did a test log out? Is the file from an earlier run, or has its cookie expired?`,
@@ -270,6 +277,33 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
     }
   },
 
+  // A request context that speaks for one role, beside the test's own page: a guest, a
+  // staff role from the session the setup project saved, or a customer this test owns,
+  // logged in through the API. Each is disposed of after the test, and each saved session
+  // it used is checked, as secondRole does.
+  requestAs: async ({ playwright }, use, testInfo) => {
+    const opened: { role?: 'admin' | 'support'; context: APIRequestContext }[] = [];
+    await use(async (who) => {
+      const role = who === 'admin' || who === 'support' ? who : undefined;
+      const context = await playwright.request.newContext({
+        baseURL: testInfo.project.use.baseURL,
+        storageState: role ? sessionFile(role) : { cookies: [], origins: [] },
+      });
+      opened.push({ role, context });
+      if (who === 'admin' || who === 'support') {
+        await expectSessionLogsIn(context, who);
+      } else if (who !== 'guest') {
+        const login = await context.post('/api/auth/login', { data: { email: who.email, password: who.password } });
+        expect(login.status(), await login.text()).toBe(200);
+      }
+      return context;
+    });
+    for (const { role, context } of opened) {
+      await context.dispose();
+      if (role) await checkSavedSession(playwright.request, role);
+    }
+  },
+
   // The test's own page, on the cart, holding one of each product in cartProducts.
   // page.request shares the page's cookies, so the cart it fills is the page's own.
   cartPage: async ({ page, cartProducts }, use) => {
@@ -285,4 +319,4 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   },
 });
 
-export type { Locator, Page, TestCustomer, TestOrder, TestProduct };
+export type { APIRequestContext, Locator, Page, TestCustomer, TestOrder, TestProduct };

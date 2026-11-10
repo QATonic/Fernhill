@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures';
+import { FernhillApi } from '../../api/fernhill-api';
 import { ProductEditor } from '../../pages/product-editor.page';
 
 test('support sees the products but cannot change them', async ({ supportPage, ownProduct }) => {
@@ -7,9 +8,8 @@ test('support sees the products but cannot change them', async ({ supportPage, o
   await expect(supportPage.getByRole('button', { name: 'Edit Folding Spork', exact: true })).toBeDisabled();
 
   // A disabled button is not a permission check. The server refuses too.
-  const response = await supportPage.request.patch(`/api/admin/products/${ownProduct.id}`, {
-    data: { price: { amount: 100, currency: 'USD' } },
-  });
+  const api = new FernhillApi(supportPage.request);
+  const response = await api.updateProduct(ownProduct.id, { price: { amount: 100, currency: 'USD' } });
   expect(response.status()).toBe(403);
 });
 
