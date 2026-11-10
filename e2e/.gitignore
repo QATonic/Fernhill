@@ -15,3 +15,8 @@ node_modules/
 
 # Saved login sessions, from Chapter 9
 /.auth/
+
+# Screenshot baselines are made and committed on Linux. Pictures made on macOS or Windows
+# stay on that machine: another system draws the same page differently.
+/tests/visual/**/*-darwin.png
+/tests/visual/**/*-win32.png

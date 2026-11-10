@@ -10,10 +10,11 @@
 
 ## How the suite is organized
 
-One spec file per feature, under `e2e/tests/storefront/`, `e2e/tests/admin/`, `e2e/tests/account/` and `e2e/tests/api/`. A `describe` block names the state
+One spec file per feature. `e2e/tests/storefront/`, `e2e/tests/account/` and `e2e/tests/admin/` group specs by who
+uses the page; `e2e/tests/api/` and `e2e/tests/visual/` group them by the kind of check. A `describe` block names the state
 its tests start from, and builds that state again for each test, with a hook or with a fixture option. No test
 relies on another test having run, on a page made in `beforeAll` or on a variable another test set. Tags name a
-purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page
+purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page and the screenshot tests
 (`npm run test:smoke`, which runs the setup project too); select a feature by its path. Before you trust a change, run
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
@@ -89,6 +90,14 @@ layout skips in the other with a reason. A difference in one engine is marked wi
 an `issue` annotation, never branched on. `npm run test:smoke` runs in every default project, so it needs WebKit
 unless you give it a `--project`.
 
+Pictures. A screenshot test in `e2e/tests/visual/` pictures one part of a page that the test controls, found by the
+page layer or by role and name, and compares it with a baseline in the `-snapshots` folder beside its spec, one per
+project. Pictures run in `chromium` and `mobile-chrome` only. A picture holds still by the page's clock, installed
+and paused before `goto()`, and by data the test sets; it shows only seed data and values the test set, since
+baselines are published with the repository. Baselines are made and committed on Linux, in the same commit as the
+change that made them. Update one only after reading its diff in the HTML report, with
+`npx playwright test tests/visual --update-snapshots=changed`, and never in CI.
+
 Some parts of the app are not the page: the payment frame, a browser dialog, a download, a new tab, the page's clock
 and the tab's storage. Each has its own handle, and two rules cover them. Listen before the action: register a dialog
 handler with `once`, and start a wait for a download or a popup, before the click that causes it. The page's clock is
@@ -147,6 +156,8 @@ those at `ch07-end`; `npx playwright test --list` gives today's.
 | `api/orders.spec.ts` | 3 | Chapter 12 |
 | `storefront/checkout.spec.ts` | 2 | Chapter 13 |
 | `storefront/payment.spec.ts` | 2 | Chapter 14 |
+| `visual/storefront.spec.ts` | 2 | Chapter 16 |
+| `visual/account.spec.ts` | 1 | Chapter 16 |
 
 ## Chapter tags
 

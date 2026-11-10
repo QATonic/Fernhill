@@ -49,9 +49,16 @@ export default defineConfig<FernhillOptions>({
     // Runs after every project that depends on setup, and checks that no data was left.
     { name: 'teardown', testDir: './setup', testMatch: /.*\.teardown\.ts/ },
     // Every test, on desktop Chromium. The API tests run here alone: they open no page.
+    // Pictures (tests/visual) run in Chromium only, here and in mobile-chrome: a baseline
+    // belongs to one engine, and the two layouts are where Fernhill's pictures differ.
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
     // WebKit, the engine Safari is built on, at a desktop size. Not Safari itself.
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: '**/tests/api/**', dependencies: ['setup'] },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testIgnore: ['**/tests/api/**', '**/tests/visual/**'],
+      dependencies: ['setup'],
+    },
     // Customers on phones, in Fernhill's phone layout. Staff work at desks, so the admin
     // tests stay on the desktop projects.
     {
@@ -63,14 +70,14 @@ export default defineConfig<FernhillOptions>({
     {
       name: 'mobile-safari',
       use: { ...devices['iPhone 15'] },
-      testIgnore: ['**/tests/api/**', '**/tests/admin/**'],
+      testIgnore: ['**/tests/api/**', '**/tests/admin/**', '**/tests/visual/**'],
       dependencies: ['setup'],
     },
     // Runs only when chosen: npx playwright test --project=firefox.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testIgnore: '**/tests/api/**',
+      testIgnore: ['**/tests/api/**', '**/tests/visual/**'],
       dependencies: ['setup'],
       default: false,
     },
