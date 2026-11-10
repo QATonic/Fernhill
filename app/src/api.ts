@@ -70,6 +70,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   try {
     payload = await response.json();
   } catch {
+    // An OK answer whose body cannot be read is no answer: what the server did is unknown.
+    if (response.ok) throw new ApiError(0, 'NETWORK_ERROR', 'The store could not be reached. Check your connection and try again.');
     payload = null;
   }
 

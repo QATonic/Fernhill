@@ -1,6 +1,6 @@
 // Log in, sign up, order history, order details and the order confirmation.
 
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { Order, OrderStatus, OrderStatusEvent } from '../../shared/types';
 import { ApiError } from '../api';
@@ -290,6 +290,7 @@ export function OrderDetail() {
   const order = useResource<Order>(`/api/orders/${encodeURIComponent(id)}`);
   const announce = useAnnounce();
   const [liveStatus, setLiveStatus] = useState<OrderStatus | null>(null);
+  const shown = useRef<OrderStatus | null>(null);
   const now = useNow(30_000);
   useDocumentTitle(`Order ${id}`);
 
@@ -298,12 +299,16 @@ export function OrderDetail() {
   useEffect(() => {
     if (!loadedId) return;
     setLiveStatus(null);
+    shown.current = order.data?.status ?? null;
     const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const socket = new WebSocket(`${scheme}://${window.location.host}/ws/orders/${encodeURIComponent(loadedId)}`);
     socket.addEventListener('message', (message) => {
       try {
         const event = JSON.parse(String(message.data)) as OrderStatusEvent;
         if (event.orderId !== loadedId) return;
+        // The socket's first message is the status the page may already show: announce changes only.
+        if (event.status === shown.current) return;
+        shown.current = event.status;
         setLiveStatus(event.status);
         announce(`Order status: ${STATUS_LABELS[event.status]}`);
       } catch {

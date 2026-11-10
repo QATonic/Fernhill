@@ -39,6 +39,10 @@ export function attachOrderSocket(server: Server): void {
       const set = subscribers.get(order.id) ?? new Set<WebSocket>();
       set.add(ws);
       subscribers.set(order.id, set);
+      // Subscribed and told the current status in one step, so a change made while the
+      // page was connecting is not lost between the page's load and this socket.
+      const current = orderById(order.id);
+      if (current) ws.send(JSON.stringify({ orderId: current.id, status: current.status, at: new Date().toISOString() }));
       ws.on('close', () => {
         set.delete(ws);
         if (set.size === 0) subscribers.delete(order.id);

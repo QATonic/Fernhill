@@ -40,7 +40,7 @@ export function Checkout() {
   const [frameVersion, setFrameVersion] = useState(0);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
-  const [error, setError] = useState<{ message: string; showCartLink?: boolean } | null>(null);
+  const [error, setError] = useState<{ message: string; showCartLink?: boolean; showOrdersLink?: boolean } | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const formId = useId();
   const paymentHeading = useRef<HTMLHeadingElement>(null);
@@ -121,6 +121,9 @@ export function Checkout() {
         changeCard();
       } else if (apiError?.status === 401) {
         navigate('/login?reason=expired&returnTo=%2Fcheckout');
+      } else if (apiError?.code === 'NETWORK_ERROR') {
+        // No answer, or one that could not be read: the order may have been placed.
+        setError({ message: 'We could not confirm your order. Check your orders before you try again.', showOrdersLink: true });
       } else {
         // A failed request has taken nothing: the card token is still unused.
         setError({ message: 'Your order could not be placed and nothing was charged. Try again.' });
@@ -175,6 +178,7 @@ export function Checkout() {
         <div className="notice notice-error" role="alert">
           <p>{error.message}</p>
           {error.showCartLink && <Link to="/cart">Go to your cart</Link>}
+          {error.showOrdersLink && <Link to="/account/orders">Go to your orders</Link>}
         </div>
       )}
       <div className="checkout-layout">
