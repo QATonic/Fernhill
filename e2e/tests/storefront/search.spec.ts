@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures';
 
 test('search from the header lists matching products', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/');

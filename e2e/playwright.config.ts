@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import type { FernhillOptions } from './fixtures';
 
 // Passwords and the test key for the suite's own copy of Fernhill.
 // Copy .env.example to .env. Real environment variables win over the file.
@@ -21,7 +22,7 @@ function required(name: string): string {
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
 
-export default defineConfig({
+export default defineConfig<FernhillOptions>({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -36,6 +37,8 @@ export default defineConfig({
     // An action that cannot happen fails here, with its call log, instead of
     // waiting out the 30 s test timeout.
     actionTimeout: 10_000,
+    // The account adminPage logs in with. A fixture option, so a project can change it.
+    adminAccount: { email: 'admin@fernhill.test', password: required('ADMIN_PASSWORD') },
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

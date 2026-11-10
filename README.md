@@ -11,13 +11,27 @@
 ## How the suite is organized
 
 One spec file per feature, under `e2e/tests/storefront/` and `e2e/tests/admin/`. A `describe` block names the state
-its tests start from, and its `beforeEach` builds that state again for each test. No test relies on another test
-having run, on a page made in `beforeAll` or on a variable another test set. Tags name a purpose, not a place:
-`@smoke` marks one fast test in each spec file except the legacy reports page (`npm run test:smoke`); select a
-feature by its path. Before you trust a change, run `npx playwright test --workers=2 --shuffle` and note the seed
-it prints.
+its tests start from, and builds that state again for each test, with a hook or with a fixture option. No test
+relies on another test having run, on a page made in `beforeAll` or on a variable another test set. Tags name a
+purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page
+(`npm run test:smoke`); select a feature by its path. Before you trust a change, run
+`npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
-Chapter 7 merged the 16 spec files of Chapters 2 to 6 into these 6, keeping every test's title:
+Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright. When a spec needs a Playwright type,
+`fixtures/index.ts` exports it too; in `e2e/`, `grep -rn "from '@playwright/test'" tests` prints nothing. A test
+asks for what it needs by name, and asks for one of `cartPage` and `adminPage`, never both:
+
+| Fixture | Scope | What the test gets |
+| --- | --- | --- |
+| `cartPage` | Test | The test's own page on the cart, holding one of each product in the `cartProducts` option |
+| `adminPage` | Test | The test's own page, logged in as the `adminAccount` option, which the config sets from `ADMIN_PASSWORD` |
+| `ownProduct` | Test | An unpublished product made through the test controls and deleted after the test, passed or failed |
+| `testControls` | Worker | A request context for `/api/test` with the test key; it holds nothing a test can change |
+
+A fixture that creates data deletes it after `use()`. Worker scope is only for what no test can change.
+
+Chapter 7 merged the 16 spec files of Chapters 2 to 6 into these 6, keeping every test's title. The counts are
+those at `ch07-end`; `npx playwright test --list` gives today's.
 
 | File | Tests | Taken from |
 | --- | --- | --- |
