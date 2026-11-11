@@ -1,5 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { ProductEditor } from '../../pages/product-editor.page';
+import { SearchResults } from '../../pages/search-results.page';
 
 test('the products table shows the stock of named products', { tag: '@smoke' }, async ({ adminPage }) => {
   await adminPage.goto('/admin/products');
@@ -31,6 +32,21 @@ test('a price change shows in the store', async ({ adminPage, ownProduct }) => {
 
   await adminPage.goto(`/products/${ownProduct.slug}`);
   await expect(adminPage.getByTestId('price')).toHaveText('$31.00');
+});
+
+// Publishing changes the listings every test reads. This test, and every test that counts a
+// listing, takes the catalogue lock, so Playwright Test never runs two of them at once.
+test('a product the admin publishes is found by search', { lock: 'catalogue' }, async ({ adminPage, makeProduct }) => {
+  const pack = await makeProduct({ categoryId: 'cat_packs' });
+  const editor = new ProductEditor(adminPage);
+  await editor.open(pack.id);
+  await editor.listed.check();
+  await editor.save.click();
+  await expect(editor.savedMessage(pack.name)).toBeVisible();
+
+  const results = new SearchResults(adminPage);
+  await results.open({ category: 'packs' });
+  await expect(results.card(pack.name).root).toBeVisible();
 });
 
 test.describe('on the new product form', () => {

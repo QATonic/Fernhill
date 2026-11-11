@@ -14,6 +14,9 @@ export interface ProductData {
   name?: string;
   price?: number;
   stock?: number;
+  // Fernhill's category id, such as 'cat_packs'. Fernhill puts a product without one in
+  // cat_cookware.
+  categoryId?: string;
 }
 
 // The body for POST /api/test/products. The suite's defaults live here, not in the app:
@@ -23,8 +26,10 @@ export function aProduct(data: ProductData = {}) {
     name: data.name ?? `Test Product ${unique()}`,
     price: { amount: data.price ?? 2500, currency: 'USD' },
     stock: data.stock ?? 10,
+    categoryId: data.categoryId,
     // Unpublished, so that no other test's listings or search results change while it
-    // exists. A test that needs it listed changes them for every test running beside it.
+    // exists. A test that needs it listed changes them for every test running beside it,
+    // so it takes the 'catalogue' lock, and so does every test that counts a listing.
     published: false,
   };
 }

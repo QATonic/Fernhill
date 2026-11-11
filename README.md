@@ -68,6 +68,19 @@ project's leak check (`e2e/setup/leaks.teardown.ts`) fails if the suite's copy o
 an order or a test product. Where the environment has no test controls, the factories skip the test that asks, with
 the reason in the report. The leak check counts only on the suite's copy, and skips elsewhere.
 
+Parallel runs. Every test may run beside any other: Playwright Test runs files, and the tests in a file, in parallel
+on 50% of the machine's cores, and `--workers` changes the number. A record a test can copy, the test owns. A view
+every test reads cannot be copied, so a test that publishes a product takes the `catalogue` lock
+(`{ lock: 'catalogue' }`), and so does every test that counts a listing: Playwright Test never runs two of them at
+once. Before you add a test that counts a listing or takes a picture of one, find the others with
+`grep -rnE "Showing|toHaveCount|toHaveScreenshot" tests`. A lock holds within one run, never across shards or
+machines. No test resets the store, which is run-level: in `e2e/`, `grep -rn "api/test/reset" tests setup` prints
+nothing. To split a run, give each machine one shard, `npx playwright test --shard=1/2` and `--shard=2/2`; every
+shard runs the target check, the logins and the teardowns. Two shards on one machine collide on port 3100, on
+`.data/` and on `.auth/`, so run them one after another. A shuffled run prints its seed on its first line, and
+`--shuffle=<seed>` repeats that order. The setup project saves the staff sessions without a cookie expiry, so a
+session lasts as long as the server keeps it, 30 minutes after its last use, however long the run.
+
 The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
 a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,
 and who it speaks for is the context it was given: `requestAs(who)` in an API test, `page.request` in a UI test that

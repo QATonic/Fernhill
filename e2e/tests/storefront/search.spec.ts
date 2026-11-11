@@ -64,7 +64,9 @@ test('a search that fails can be tried again', async ({ page }) => {
   await expect(failed).toBeHidden();
 });
 
-test('the category filter narrows the results to packs', async ({ page }) => {
+// It counts a listing, so it takes the catalogue lock: a pack another test publishes
+// would change the count (tests/admin/products.spec.ts).
+test('the category filter narrows the results to packs', { lock: 'catalogue' }, async ({ page }) => {
   const results = new SearchResults(page);
   await results.open();
 

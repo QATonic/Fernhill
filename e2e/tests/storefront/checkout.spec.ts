@@ -70,3 +70,20 @@ test('the confirmation shows once, and a reload opens the order', async ({ custo
   const [order] = await (await api.orders()).json();
   await expect(customerPage).toHaveURL(`/account/orders/${order.id}`);
 });
+
+// The last item in stock is this test's own product, so no other test can buy it first.
+test('a customer can buy the last one in stock', async ({ customerPage, makeProduct, stubPaymentFrame }) => {
+  const lastOne = await makeProduct({ price: 6400, stock: 1 });
+  const api = new FernhillApi(customerPage.request);
+  const added = await api.addToCart(line(lastOne));
+  expect(added.status(), await added.text()).toBe(201);
+  await stubPaymentFrame();
+
+  const checkout = new Checkout(customerPage);
+  await checkout.open();
+  await checkout.enterAddress(anAddress());
+  await expect(checkout.cardSummary).toHaveText('Card ending 4242');
+  await checkout.placeOrder.click();
+  await expect(customerPage).toHaveURL(/\/orders\/[^/]+\/confirmation$/);
+  expect((await (await api.product(lastOne.slug)).json()).variants[0].stock).toBe(0);
+});

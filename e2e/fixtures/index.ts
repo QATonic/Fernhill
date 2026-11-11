@@ -167,7 +167,7 @@ async function expectSessionLogsIn(request: APIRequestContext, role: 'admin' | '
   const me = await request.get('/api/auth/me');
   expect(
     me.status(),
-    `The saved ${role} session does not log in. Did a test log out? Is the file from an earlier run, or has its cookie expired?`,
+    `The saved ${role} session does not log in. Did a test log out? Is the file from an earlier run, or did the session go unused for 30 minutes?`,
   ).toBe(200);
 }
 
@@ -176,14 +176,8 @@ async function expectSessionLogsIn(request: APIRequestContext, role: 'admin' | '
 // for every test that holds it, so the test that did it fails here, by name.
 async function checkSavedSession(request: APIRequest, role: 'admin' | 'support') {
   const saved = await request.newContext({ storageState: sessionFile(role) });
-  // An expired cookie is dropped on loading, so first rule out the file's own clock.
-  const { cookies } = await saved.storageState();
   const me = await saved.get('/api/auth/me');
   await saved.dispose();
-  expect(
-    cookies.length,
-    `The saved ${role} session's cookie expired during this test. Keep the run shorter than the session lifetime.`,
-  ).toBeGreaterThan(0);
   expect(
     me.status(),
     `This test ended the saved ${role} session. A test that logs out, or logs in again, needs a session of its own.`,

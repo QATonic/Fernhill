@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { test as setup, expect, sessionFile, type Page, type StaffAccount } from '../fixtures';
 import { LoginForm } from '../components/login-form';
 
@@ -11,13 +13,23 @@ async function logIn(page: Page, account: StaffAccount) {
   await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
 }
 
+// The server renews a session on every request, 30 minutes from the last one, but a saved
+// cookie keeps the expiry it had at login. Saved without one, the cookie lasts as long as
+// the server keeps the session, so a run longer than 30 minutes keeps it too.
+async function saveSession(page: Page, role: 'admin' | 'support') {
+  const state = await page.context().storageState();
+  const cookies = state.cookies.map((cookie) => ({ ...cookie, expires: -1 }));
+  mkdirSync(path.dirname(sessionFile(role)), { recursive: true });
+  writeFileSync(sessionFile(role), JSON.stringify({ ...state, cookies }, null, 2));
+}
+
 setup('log in as the admin', async ({ page, adminAccount }) => {
   await logIn(page, adminAccount);
   // Save the cookie the login set, for every test in this run.
-  await page.context().storageState({ path: sessionFile('admin') });
+  await saveSession(page, 'admin');
 });
 
 setup('log in as support', async ({ page, supportAccount }) => {
   await logIn(page, supportAccount);
-  await page.context().storageState({ path: sessionFile('support') });
+  await saveSession(page, 'support');
 });

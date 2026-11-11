@@ -51,6 +51,8 @@ function suiteCopyServer() {
 
 export default defineConfig<FernhillOptions>({
   testDir: './tests',
+  // Every test may run beside any other, in any worker: each owns the data it changes, and the
+  // few that share a view take a lock. No workers setting: 50% of the cores, or --workers.
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

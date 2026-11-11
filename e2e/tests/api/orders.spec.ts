@@ -50,3 +50,22 @@ test("a customer cannot see another customer's order", async ({ requestAs, makeP
   expect(response.status()).toBe(404);
   expect(await response.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
 });
+
+// Two customers order the one item in stock at the same moment. Which of them wins is
+// Fernhill's to decide, so the test checks that exactly one does.
+test('two customers cannot both buy the last one', async ({ requestAs, makeProduct, makeCustomer }) => {
+  const lastOne = await makeProduct({ price: 6400, stock: 1 });
+  const buyers = await Promise.all([1, 2].map(async () => {
+    const customer = await makeCustomer({ cart: [line(lastOne)] });
+    const api = new FernhillApi(await requestAs(customer));
+    const card = await api.tokenize(aCard());
+    await expect(card).toBeOK();
+    return { api, token: (await card.json()).token };
+  }));
+
+  const placed = await Promise.all(buyers.map(({ api, token }) => api.placeOrder({ shippingAddress: anAddress(), paymentToken: token })));
+
+  expect(placed.map((response) => response.status()).sort()).toEqual([201, 409]);
+  const refused = placed.find((response) => response.status() === 409)!;
+  expect(await refused.json()).toMatchObject({ error: { code: 'OUT_OF_STOCK', message: 'This item is out of stock.' } });
+});

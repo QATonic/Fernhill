@@ -5,11 +5,13 @@ import type { Locator, Page } from '../fixtures';
 export class ProductEditor {
   readonly address: Locator;
   readonly price: Locator;
+  readonly listed: Locator;
   readonly save: Locator;
 
   constructor(private readonly page: Page) {
     this.address = page.getByLabel('Product address');
     this.price = page.getByLabel('Price (USD)');
+    this.listed = page.getByLabel('List in the store');
     this.save = page.getByRole('button', { name: 'Save changes' });
   }
 
