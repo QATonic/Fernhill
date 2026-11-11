@@ -73,7 +73,7 @@ on 50% of the machine's cores, and `--workers` changes the number. A record a te
 every test reads cannot be copied, so a test that publishes a product takes the `catalogue` lock
 (`{ lock: 'catalogue' }`), and so does every test that counts a listing: Playwright Test never runs two of them at
 once. Before you add a test that counts a listing or takes a picture of one, find the others with
-`grep -rnE "Showing|toHaveCount|toHaveScreenshot" tests`. A lock holds within one run, never across shards or
+`grep -rnE "Showing|toHaveCount|toHaveScreenshot|toMatchAriaSnapshot" tests`. A lock holds within one run, never across shards or
 machines. No test resets the store, which is run-level: in `e2e/`, `grep -rn "api/test/reset" tests setup` prints
 nothing. To split a run, give each machine one shard, `npx playwright test --shard=1/2` and `--shard=2/2`; every
 shard runs the target check, the logins and the teardowns. Two shards on one machine collide on port 3100, on
