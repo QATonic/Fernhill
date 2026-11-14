@@ -70,16 +70,17 @@ the reason in the report. The leak check counts only on the suite's copy, and sk
 
 Parallel runs. Every test may run beside any other: Playwright Test runs files, and the tests in a file, in parallel
 on 50% of the machine's cores, and `--workers` changes the number. A record a test can copy, the test owns. A view
-every test reads cannot be copied, so a test that publishes a product takes the `catalogue` lock
-(`{ lock: 'catalogue' }`), and so does every test that counts a listing: Playwright Test never runs two of them at
+every test reads cannot be copied, so a test that publishes a product takes the `catalog` lock
+(`{ lock: 'catalog' }`), and so does every test that counts a listing: Playwright Test never runs two of them at
 once. Before you add a test that counts a listing or takes a picture of one, find the others with
 `grep -rnE "Showing|toHaveCount|toHaveScreenshot|toMatchAriaSnapshot" tests`. A lock holds within one run, never across shards or
-machines. No test resets the store, which is run-level: in `e2e/`, `grep -rn "api/test/reset" tests setup` prints
-nothing. To split a run, give each machine one shard, `npx playwright test --shard=1/2` and `--shard=2/2`; every
-shard runs the target check, the logins and the teardowns. Two shards on one machine collide on port 3100, on
-`.data/` and on `.auth/`, so run them one after another. A shuffled run prints its seed on its first line, and
-`--shuffle=<seed>` repeats that order. The setup project saves the staff sessions without a cookie expiry, so a
-session lasts as long as the server keeps it, 30 minutes after its last use, however long the run.
+machines. No test resets Fernhill, which is run-level: in `e2e/`,
+`grep -rn "api/test/reset" tests setup fixtures api data components pages` prints nothing.
+To split a run, give each machine one shard, `npx playwright test --shard=1/2` and `--shard=2/2`; every shard runs the target check, the logins and the teardowns. The suite's copy of Fernhill always listens on port 3100,
+so run one run of it at a time per machine, shards included. A shuffled run prints its seed on its `Running` line,
+and `--shuffle=<seed>` repeats that order. The setup project saves the staff sessions without a cookie expiry, so a
+session lasts while tests use it, up to 30 minutes after the last one; a run whose last 30 minutes use no staff
+session fails its session teardowns, because the sessions have already ended.
 
 The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
 a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,

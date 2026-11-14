@@ -35,8 +35,8 @@ test('a price change shows in the store', async ({ adminPage, ownProduct }) => {
 });
 
 // Publishing changes the listings every test reads. This test, and every test that counts a
-// listing, takes the catalogue lock, so Playwright Test never runs two of them at once.
-test('a product the admin publishes is found by search', { lock: 'catalogue' }, async ({ adminPage, makeProduct }) => {
+// listing, takes the catalog lock, so Playwright Test never runs two of them at once.
+test('a product the admin publishes is found by search', { lock: 'catalog' }, async ({ adminPage, makeProduct }) => {
   const pack = await makeProduct({ categoryId: 'cat_packs' });
   const editor = new ProductEditor(adminPage);
   await editor.open(pack.id);

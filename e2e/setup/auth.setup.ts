@@ -13,9 +13,10 @@ async function logIn(page: Page, account: StaffAccount) {
   await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
 }
 
-// The server renews a session on every request, 30 minutes from the last one, but a saved
-// cookie keeps the expiry it had at login. Saved without one, the cookie lasts as long as
-// the server keeps the session, so a run longer than 30 minutes keeps it too.
+// The server renews a session on every request that uses it, 30 minutes from that request,
+// but a saved cookie keeps the expiry it had at login. Saved without one, the cookie lasts as
+// long as the server keeps the session: a run longer than 30 minutes keeps it while its tests
+// use it.
 async function saveSession(page: Page, role: 'admin' | 'support') {
   const state = await page.context().storageState();
   const cookies = state.cookies.map((cookie) => ({ ...cookie, expires: -1 }));

@@ -29,7 +29,7 @@ export function aProduct(data: ProductData = {}) {
     categoryId: data.categoryId,
     // Unpublished, so that no other test's listings or search results change while it
     // exists. A test that needs it listed changes them for every test running beside it,
-    // so it takes the 'catalogue' lock, and so does every test that counts a listing.
+    // so it takes the 'catalog' lock, and so does every test that counts a listing.
     published: false,
   };
 }

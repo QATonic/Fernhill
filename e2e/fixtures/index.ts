@@ -180,7 +180,7 @@ async function checkSavedSession(request: APIRequest, role: 'admin' | 'support')
   await saved.dispose();
   expect(
     me.status(),
-    `This test ended the saved ${role} session. A test that logs out, or logs in again, needs a session of its own.`,
+    `The saved ${role} session ended during this test. A test that logs out, or logs in again, needs a session of its own; a reset or another run's teardown ends it too.`,
   ).toBe(200);
 }
 
