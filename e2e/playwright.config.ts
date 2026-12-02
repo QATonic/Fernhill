@@ -55,12 +55,16 @@ export default defineConfig<FernhillOptions>({
   // few that share a view take a lock. No workers setting: 50% of the cores, or --workers.
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: 0,
+  // On CI a failed test runs once more, alone, after every other test: a pass there says the
+  // failure depended on what ran beside it. The run still fails: docs/flake-policy.md.
+  retries: process.env.CI ? 1 : 0,
+  retryStrategy: 'isolated',
+  failOnFlakyTests: !!process.env.CI,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: environment.baseURL,
-    // Every test is recorded; the trace is kept only when the test fails.
-    trace: 'retain-on-failure',
+    // Every test is recorded; the trace is kept when the test fails, and for its retry.
+    trace: 'retain-on-failure-and-retries',
     // A picture of the page at the moment of failure, beside the trace in the report.
     screenshot: 'only-on-failure',
     // An action that cannot happen fails here, with its call log, instead of
