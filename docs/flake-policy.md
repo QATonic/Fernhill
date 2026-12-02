@@ -39,8 +39,8 @@ the test only if it fails again; never retry past it.
 - **Quarantine it**, when the fix needs more than a day. Tag the test `@quarantine` and give
   it two annotations: `issue`, naming the issue that holds its owner and its evidence, and
   `quarantined until`, a date (`YYYY-MM-DD`) at most 14 days ahead. The quarantine ends as that
-  date starts, in UTC. The `quarantine` fixture skips the test in every run, with the reason in
-  the report. It fails the test if either annotation is missing, if the date is not
+  date starts, in UTC. The `quarantine` fixture skips the test in every run but the quarantine
+  run, with the reason in the report. It fails the test if either annotation is missing, if the date is not
   `YYYY-MM-DD` or is more than 14 days ahead, and once the date has passed. Run the quarantine
   on its own:
 
