@@ -17,7 +17,7 @@ defaults:
 
 jobs:
   in-image:
-    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     container:
@@ -66,7 +66,7 @@ jobs:
         run: time npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --workers=2 --shuffle --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
 
   remote:
-    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -117,7 +117,7 @@ jobs:
         run: time npx playwright test --project=chromium --project=mobile-chrome --workers=2 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
 
   mismatch:
-    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -142,7 +142,7 @@ jobs:
             node -e "require('playwright').chromium.launch().then((b) => b.close(), (e) => { console.log(e.message); process.exit(1); })"
 
   fernhill-image:
-    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -185,3 +185,32 @@ jobs:
           docker restart staging
           for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' staging)" = healthy ] && break; sleep 1; done
           docker logs staging 2>&1 | tail -3
+
+  on-host:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: H0 the host's fonts and browser
+        run: |
+          head -2 /etc/os-release; fc-list | wc -l; fc-match sans-serif
+          ls ~/.cache/ms-playwright
+      - name: H1 pictures drawn on the host, same browser build as the image
+        run: |
+          npx playwright test visual/ --project=chromium --project=mobile-chrome --workers=2 --retries=0 --update-snapshots=changed --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "re-generated|passed|failed|pixels"
+          sha256sum tests/visual/*-snapshots/*.png
