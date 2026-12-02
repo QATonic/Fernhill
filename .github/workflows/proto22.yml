@@ -1,0 +1,181 @@
+# Chapter 22 blueprint prototype. Runs only on pushes to proto/ch22; not part of the book's code.
+name: proto22
+
+on:
+  push:
+    branches: [proto/ch22]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: e2e
+    shell: bash
+
+jobs:
+  in-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - name: What the image holds
+        run: |
+          node --version; npm --version; head -2 /etc/os-release; id; echo "HOME=$HOME"; nproc
+          ls /ms-playwright
+          fc-list | wc -l; fc-match sans-serif; fc-match serif; fc-match monospace
+          echo "TZ=${TZ:-unset}"; date
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: time npm ci
+        working-directory: app
+      - run: time npm ci
+      - run: npx playwright --version
+      - name: P1 pictures against the committed baselines
+        continue-on-error: true
+        run: time npx playwright test visual/ --project=chromium --project=mobile-chrome --workers=2 --retries=0 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+      - name: P2 pictures drawn in the image
+        run: |
+          time npx playwright test visual/ --project=chromium --project=mobile-chrome --workers=2 --retries=0 --update-snapshots=changed --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+          git status --short tests/visual
+          sha256sum tests/visual/*-snapshots/*.png
+          ls -l tests/visual/*-snapshots/*.png
+      - name: P3 the image's pictures, 5 times each
+        run: time npx playwright test visual/ --project=chromium --project=mobile-chrome --workers=2 --retries=0 --repeat-each=5 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+      - name: P4 pictures in webkit, mobile-safari and firefox, drawn then 3 times each
+        continue-on-error: true
+        run: |
+          time npx playwright test visual/ --project=webkit --project=mobile-safari --project=firefox --workers=2 --retries=0 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+          ls tests/visual/*-snapshots/
+          time npx playwright test visual/ --project=webkit --project=mobile-safari --project=firefox --workers=2 --retries=0 --repeat-each=3 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+      - name: P5 the 2 Chromium projects, pictures in
+        run: time npx playwright test --project=chromium --project=mobile-chrome --workers=2 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+      - name: P6 every project, pictures in, shuffled
+        continue-on-error: true
+        run: time npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --workers=2 --shuffle --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+
+  remote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            e2e/package-lock.json
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - name: R0 no browser on this machine
+        run: ls ~/.cache/ms-playwright 2>&1 || true
+      - name: R1 start the browsers in Playwright's image
+        run: |
+          time docker pull -q mcr.microsoft.com/playwright:v1.64.1-noble
+          docker run -d --rm --init --ipc=host --name browsers -p 3333:3333 mcr.microsoft.com/playwright:v1.64.1-noble \
+            /bin/sh -c "npx -y playwright@1.64.1 run-server --port 3333 --host 0.0.0.0"
+          for i in $(seq 1 90); do docker logs browsers 2>&1 | grep -q Listening && break; sleep 1; done
+          docker logs browsers 2>&1 | tail -3
+      - name: R2 without exposeNetwork
+        continue-on-error: true
+        env:
+          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3333/
+        run: npx playwright test --grep "@smoke" --project=chromium --workers=2 --retries=0 --max-failures=2 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | head -60
+      - name: R3 pictures drawn by the remote browser
+        env:
+          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3333/
+          PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>'
+        run: |
+          time npx playwright test visual/ --project=chromium --project=mobile-chrome --workers=2 --retries=0 --update-snapshots=changed --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+          git status --short tests/visual
+          sha256sum tests/visual/*-snapshots/*.png
+      - name: R4 the 2 Chromium projects through the remote browser
+        env:
+          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3333/
+          PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>'
+        run: time npx playwright test --project=chromium --project=mobile-chrome --workers=2 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
+
+  mismatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - name: M1 a 1.65.2 server, a 1.64.1 client
+        continue-on-error: true
+        run: |
+          docker run -d --rm --init --ipc=host --name browsers -p 3333:3333 mcr.microsoft.com/playwright:v1.65.2-noble \
+            /bin/sh -c "npx -y playwright@1.65.2 run-server --port 3333 --host 0.0.0.0"
+          for i in $(seq 1 90); do docker logs browsers 2>&1 | grep -q Listening && break; sleep 1; done
+          docker logs browsers 2>&1 | tail -2
+          node -e "require('playwright').chromium.connect('ws://127.0.0.1:3333/').then(async (b) => { console.log('connected', b.version()); await b.close(); }, (e) => { console.log(e.message); process.exit(1); })"
+      - name: M2 1.64.1 tests in the 1.65.2 image
+        continue-on-error: true
+        working-directory: .
+        run: |
+          docker run --rm --ipc=host -v "$PWD:/w" -w /w/e2e mcr.microsoft.com/playwright:v1.65.2-noble \
+            node -e "require('playwright').chromium.launch().then((b) => b.close(), (e) => { console.log(e.message); process.exit(1); })"
+
+  fernhill-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: F1 build the image
+        working-directory: .
+        run: |
+          time docker build -t fernhill:proto app
+          docker image ls fernhill:proto
+          docker history fernhill:proto --format '{{.Size}}\t{{.CreatedBy}}' | head -12
+      - name: Make the stand-in's passwords
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: F2 start the stand-in
+        run: |
+          docker run -d --name staging -p 3200:3200 -p 3201:3201 -e PORT=3200 -e PAYMENTS_PORT=3201 \
+            -e ADMIN_PASSWORD -e SUPPORT_PASSWORD fernhill:proto
+          for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' staging)" = healthy ] && break; sleep 1; done
+          docker inspect -f '{{.State.Health.Status}}' staging
+          docker logs staging 2>&1 | tail -5
+          curl -s http://localhost:3200/api/health; echo; curl -s http://localhost:3200/api/config; echo
+      - name: F3 the suite against the stand-in
+        continue-on-error: true
+        env:
+          FERNHILL_ENV: staging
+        run: time npx playwright test --project=chromium --project=mobile-chrome --workers=2 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | tail -40
+      - name: F4 a second start keeps the data
+        run: |
+          docker restart staging
+          for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' staging)" = healthy ] && break; sleep 1; done
+          docker logs staging 2>&1 | tail -3
