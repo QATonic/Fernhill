@@ -128,6 +128,7 @@ interface FernhillFixtures {
   armFault: (fault: 'search-slow' | 'order-submit-500', options?: { delayMs?: number; times?: number }) => Promise<void>;
   stubPaymentFrame: (card?: CardData) => Promise<void>;
   makeAxeBuilder: () => AxeBuilder;
+  quarantine: void;
 }
 
 interface FernhillWorkerFixtures {
@@ -201,6 +202,23 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   adminAccount: [{ email: '', password: '' }, { option: true }],
   supportAccount: [{ email: '', password: '' }, { option: true }],
   cartProducts: [[], { option: true }],
+
+  // Runs for every test. A test tagged @quarantine names its issue and the date its
+  // quarantine ends (docs/flake-policy.md). Past that date it fails in every run; until then
+  // it is skipped, with the reason in the report, unless FERNHILL_QUARANTINE is set.
+  quarantine: [
+    async ({}, use, testInfo) => {
+      if (testInfo.tags.includes('@quarantine')) {
+        const issue = testInfo.annotations.find((a) => a.type === 'issue')?.description;
+        const until = testInfo.annotations.find((a) => a.type === 'quarantined until')?.description;
+        expect(issue, 'A quarantined test names its issue').toBeTruthy();
+        expect(Date.parse(until ?? '') > Date.now(), `The quarantine ended on ${until}: fix the test or delete it`).toBe(true);
+        testInfo.skip(!process.env.FERNHILL_QUARANTINE, `Quarantined until ${until}: ${issue}`);
+      }
+      await use();
+    },
+    { auto: true },
+  ],
 
   // The copy of Fernhill this run tests, as the config chose it. The base URL, the server
   // and the saved sessions belong to the whole run. Not an option, so the config cannot set
