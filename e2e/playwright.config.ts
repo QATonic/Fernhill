@@ -55,8 +55,9 @@ export default defineConfig<FernhillOptions>({
   // few that share a view take a lock. No workers setting: 50% of the cores, or --workers.
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // On CI a failed test runs once more, alone, after every other test: a pass there says the
-  // failure depended on what ran beside it. The run still fails: docs/flake-policy.md.
+  // On CI a failed test runs once more, alone, after the first attempts of the tests beside it.
+  // A pass there is a lead, not a verdict: read the first attempt (docs/flake-policy.md). A test
+  // that needed its retry still fails the run.
   retries: process.env.CI ? 1 : 0,
   retryStrategy: 'isolated',
   failOnFlakyTests: !!process.env.CI,

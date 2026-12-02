@@ -2,7 +2,8 @@
 
 - `app/` is Fernhill Outfitters, the store the book's tests run against. See `app/README.md`.
 - `demos/` holds short scripts that chapters ask you to run but not change. `demos/ch01/` is the first.
-- `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`.
+- `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`, and the suite's flake
+  policy, `docs/flake-policy.md`.
 - `e2e/` is the book's Playwright Test suite, built chapter by chapter from Chapter 2. For every run it builds
   Fernhill, writes fresh seed data and starts its own copy on ports 3100 and 3101, with settings from `e2e/.env`
   only (never `app/.env`). To run it: run `npm install` in `app/` once, copy `e2e/.env.example` to `e2e/.env`,
@@ -16,7 +17,8 @@ uses the page; `e2e/tests/api/`, `e2e/tests/visual/` and `e2e/tests/a11y/` group
 its tests start from, and builds that state again for each test, with a hook or with a fixture option. No test
 relies on another test having run, on a page made in `beforeAll` or on a variable another test set. Tags name a
 purpose, not a place: `@smoke` marks one fast test in each spec file except the legacy reports page, the screenshot tests and the accessibility checks
-(`npm run test:smoke`, which runs the setup project too); select a feature by its path. Before you trust a change, run
+(`npm run test:smoke`, which runs the setup project too), and `@quarantine` marks a test in quarantine (below); select
+a feature by its path. Before you trust a change, run
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
 Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright or axe. When a spec needs a Playwright
@@ -52,6 +54,7 @@ The fixtures:
 | `newAccount` | Test | Details for an account the test makes through the sign-up form; the account is deleted after the test |
 | `armFault` | Test | A function that arms one of Fernhill's faults, `search-slow` or `order-submit-500`, for `ownCustomer`; deleting the customer clears it |
 | `stubPaymentFrame` | Test | A function that replaces the payment frame on the test's page with a stub that hands the page a new real token for a card each time the frame loads |
+| `quarantine` | Test, automatic | Nothing: it skips a test tagged `@quarantine` until its date and fails it after (below) |
 | `makeAxeBuilder` | Test | A function that returns an axe scan of the test's own page, limited to WCAG 2.2 A and AA; it makes no data |
 | `environment` | Worker | The copy of Fernhill this run tests, from `e2e/environments.ts` and `FERNHILL_ENV`; not an option |
 | `testControls` | Worker | A request context for `/api/test` with no cookies, and the test key where the environment has test controls; it holds nothing a test can change |
@@ -84,13 +87,15 @@ to 30 minutes after the last one; a run whose last 30 minutes use no staff sessi
 because the sessions have already ended.
 
 Flaky tests. A test that fails some of the time is handled by `docs/flake-policy.md`. On CI (`CI` set) a failed test
-runs once more, alone, after every other test, and a test that needed that retry still fails the run; the traces of the
-failed attempt and of its retry are both kept. Locally there are no retries. Before calling a failure flaky, read its
-first attempt and measure its rate with `--repeat-each` at the worker count where it failed. A test that cannot be
-fixed at once is tagged `@quarantine` with an `issue` and a `quarantined until` date; the `quarantine` fixture skips
+runs once more, alone, after the first attempts of the tests beside it, and a test that needed that retry still fails
+the run; the traces of the failed attempt and of its retry are both kept. A retry that passes is a lead, not a
+verdict. Locally there are no retries. Before calling a failure flaky, read its first attempt and measure its rate
+with `--repeat-each` at the worker count where it failed. A test that cannot be fixed at once is tagged `@quarantine`
+with an `issue` and a `quarantined until` date (`YYYY-MM-DD`, at most 14 days ahead); the `quarantine` fixture skips
 it, with the reason in the report, and fails it once the date has passed. `FERNHILL_QUARANTINE=1 npx playwright test
---grep "@quarantine"` runs the quarantine on its own (the policy gives the Windows forms). At every chapter tag the
-quarantine is empty: in `e2e/`, `npx playwright test --list --grep "@quarantine"` prints `Total: 0 tests in 0 files`.
+--grep "@quarantine" --pass-with-no-tests` runs the quarantine on its own (the policy gives the Windows forms). At
+every chapter tag the quarantine is empty: in `e2e/`, `npx playwright test --list --grep "@quarantine"
+--pass-with-no-tests` prints `Total: 0 tests in 0 files`.
 
 The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
 a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,

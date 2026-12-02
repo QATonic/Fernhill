@@ -204,15 +204,20 @@ export const test = base.extend<FernhillOptions & FernhillFixtures, FernhillWork
   cartProducts: [[], { option: true }],
 
   // Runs for every test. A test tagged @quarantine names its issue and the date its
-  // quarantine ends (docs/flake-policy.md). Past that date it fails in every run; until then
-  // it is skipped, with the reason in the report, unless FERNHILL_QUARANTINE is set.
+  // quarantine ends, at most 14 days ahead (docs/flake-policy.md). Past that date it fails in
+  // every run; until then it is skipped, with the reason in the report, unless
+  // FERNHILL_QUARANTINE is set. A YYYY-MM-DD date is read as midnight UTC, so the quarantine
+  // ends as that day starts, in UTC, on every machine.
   quarantine: [
     async ({}, use, testInfo) => {
       if (testInfo.tags.includes('@quarantine')) {
         const issue = testInfo.annotations.find((a) => a.type === 'issue')?.description;
-        const until = testInfo.annotations.find((a) => a.type === 'quarantined until')?.description;
+        const until = testInfo.annotations.find((a) => a.type === 'quarantined until')?.description ?? '';
         expect(issue, 'A quarantined test names its issue').toBeTruthy();
-        expect(Date.parse(until ?? '') > Date.now(), `The quarantine ended on ${until}: fix the test or delete it`).toBe(true);
+        expect(until, 'A quarantined test names the date its quarantine ends, as YYYY-MM-DD').toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        const ends = Date.parse(until);
+        expect(ends > Date.now(), `The quarantine ended on ${until}: fix the test or delete it`).toBe(true);
+        expect(ends - Date.now() <= 14 * 86_400_000, `A quarantine lasts at most 14 days, not until ${until}`).toBe(true);
         testInfo.skip(!process.env.FERNHILL_QUARANTINE, `Quarantined until ${until}: ${issue}`);
       }
       await use();
