@@ -1,9 +1,11 @@
-# Chapter 22 blueprint prototype. Runs only on pushes to proto/ch22; not part of the book's code.
+# Chapter 22 blueprint prototype. Runs on proto/ch22 and its draft pull request only; not part of the book's code.
 name: proto22
 
 on:
   push:
     branches: [proto/ch22]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -15,6 +17,7 @@ defaults:
 
 jobs:
   in-image:
+    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     container:
@@ -63,6 +66,7 @@ jobs:
         run: time npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --workers=2 --shuffle --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
 
   remote:
+    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -113,6 +117,7 @@ jobs:
         run: time npx playwright test --project=chromium --project=mobile-chrome --workers=2 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:"
 
   mismatch:
+    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -137,6 +142,7 @@ jobs:
             node -e "require('playwright').chromium.launch().then((b) => b.close(), (e) => { console.log(e.message); process.exit(1); })"
 
   fernhill-image:
+    if: github.event_name == 'push' || github.head_ref == 'proto/ch22'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
