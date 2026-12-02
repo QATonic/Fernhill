@@ -1,0 +1,155 @@
+# Fernhill's end-to-end tests (Chapter 21). Every run builds, seeds and starts the suite's own
+# copy of Fernhill on the runner, so the staff passwords and the test key are made up for the
+# run and die with it: nothing here is a repository secret, and pull requests from forks run too.
+name: e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The workflow reads the code and nothing else.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run it replaces.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: e2e
+
+jobs:
+  # The @smoke tests and the 6 run-level tests, in the 2 Chromium projects: a broken build
+  # fails here, before 2 machines start the full run.
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            e2e/package-lock.json
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --grep "@smoke" --project=chromium --project=mobile-chrome
+      - name: Turn the smoke run's blob report into an HTML report
+        if: ${{ !cancelled() }}
+        run: npx playwright merge-reports --reporter html ./blob-report
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke-report-attempt-${{ github.run_attempt }}
+          path: e2e/playwright-report/
+          retention-days: 7
+
+  # Everything in the 2 Chromium projects, cut into 2 shards, one machine each (Chapter 19).
+  e2e:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            e2e/package-lock.json
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The picture tests wait for Chapter 22's container, where their baselines are drawn.
+      - run: npx playwright test --project=chromium --project=mobile-chrome --shard=${{ matrix.shard }}/2 --test-list-invert ci/without-pictures.txt
+      # Each shard's results, traces and screenshots, for the report job. They hold this run's
+      # passwords, which no longer open anything, and customers' test data.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: e2e/blob-report/
+          retention-days: 1
+
+  # One HTML report from both shards, kept for a week.
+  report:
+    needs: e2e
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          path: e2e/all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-attempt-${{ github.run_attempt }}
+          path: e2e/playwright-report/
+          retention-days: 7
+
+  # The tests in quarantine, alone (docs/flake-policy.md). It reports and never blocks.
+  quarantine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      FERNHILL_QUARANTINE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            e2e/package-lock.json
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --grep "@quarantine" --project=chromium --project=mobile-chrome --pass-with-no-tests
