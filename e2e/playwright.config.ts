@@ -34,17 +34,17 @@ function suiteCopyServer() {
     cwd: path.join(__dirname, '..', 'app'),
     url: `${environment.baseURL}/api/health`,
     reuseExistingServer: false,
-    // Every setting Fernhill reads, so nothing is filled in from app/.env.
+    // Every setting Fernhill reads, so nothing is filled in from app/.env. The 2 staff
+    // passwords and the test key are not listed: the server inherits them from this process,
+    // where required() has checked them, and a value listed here is written into every blob
+    // report, passing runs included (Chapter 21).
     env: {
       PORT: String(port),
       PAYMENTS_PORT: String(port + 1),
       PAYMENTS_ORIGIN: '',
       DATABASE_FILE: path.join(__dirname, '.data', 'fernhill.sqlite'),
       SESSION_TTL_MINUTES: '30',
-      ADMIN_PASSWORD: required('ADMIN_PASSWORD'),
-      SUPPORT_PASSWORD: required('SUPPORT_PASSWORD'),
       FERNHILL_TEST_MODE: '1',
-      FERNHILL_TEST_KEY: required('FERNHILL_TEST_KEY'),
     },
   };
 }
@@ -61,13 +61,18 @@ export default defineConfig<FernhillOptions>({
   retries: process.env.CI ? 1 : 0,
   retryStrategy: 'isolated',
   failOnFlakyTests: !!process.env.CI,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // On CI each machine writes a blob report, which the report job merges into one HTML report,
+  // and the list goes to the job's log. Here, the list and an HTML report.
+  reporter: process.env.CI ? [['blob'], ['list']] : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: environment.baseURL,
     // Every test is recorded; the trace is kept when the test fails, and for its retry.
     trace: 'retain-on-failure-and-retries',
     // A picture of the page at the moment of failure, beside the trace in the report.
     screenshot: 'only-on-failure',
+    // On CI a video of each failed attempt and of its retry, for those who watch rather than
+    // open a trace. Off here, where the trace viewer is a command away.
+    video: process.env.CI ? 'retain-on-failure-and-retries' : 'off',
     // An action that cannot happen fails here, with its call log, instead of
     // waiting out the 30 s test timeout.
     actionTimeout: 10_000,
