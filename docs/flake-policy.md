@@ -71,7 +71,7 @@ the tag and both annotations, and close the issue.
 
 - Raise `retries` to make a run pass.
 - Retry by hand, or with an API call's `maxRetries`, to step past a failure no one has
-  explained.
+  explained. On CI, "Re-run failed jobs" on a red run that no one has read is a retry by hand.
 - Leave the quarantine with tests in it at a release. At every chapter tag it is empty: in
   `e2e/`, `npx playwright test --list --grep "@quarantine" --pass-with-no-tests` prints
   `Total: 0 tests in 0 files`.
