@@ -1,6 +1,6 @@
-# Fernhill's end-to-end tests (Chapter 21). Every run builds, seeds and starts the suite's own
-# copy of Fernhill on the runner, so the staff passwords and the test key are made up for the
-# run and die with it: nothing here is a repository secret, and pull requests from forks run too.
+# Fernhill's end-to-end tests (Chapter 21). Every job that runs tests builds, seeds and starts the
+# suite's copy of Fernhill on its own CI machine, so the staff passwords and the test key are made
+# up for the run and stop opening anything when the job ends: nothing here is a repository secret.
 name: e2e
 
 on:
@@ -13,18 +13,20 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch or pull request cancels the run it replaces.
+# A newer push to a pull request cancels that pull request's older run. Every push to main runs
+# to the end, so every commit on main has its report.
 concurrency:
   group: e2e-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
     working-directory: e2e
 
 jobs:
-  # The @smoke tests and the 6 run-level tests, in the 2 Chromium projects: a broken build
-  # fails here, before 2 machines start the full run.
+  # The type check, then the @smoke tests and the 6 run-level tests in the 2 Chromium projects:
+  # a broken build fails here, before 2 machines start the full run. Every test command names
+  # 2 workers, Chapter 20's count, on a private repository's 2 CPUs and a public one's 4 alike.
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -48,7 +50,8 @@ jobs:
         working-directory: app
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --grep "@smoke" --project=chromium --project=mobile-chrome
+      - run: npm run typecheck
+      - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2
       - name: Turn the smoke run's blob report into an HTML report
         if: ${{ !cancelled() }}
         run: npx playwright merge-reports --reporter html ./blob-report
@@ -89,7 +92,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       # The picture tests wait for Chapter 22's container, where their baselines are drawn.
-      - run: npx playwright test --project=chromium --project=mobile-chrome --shard=${{ matrix.shard }}/2 --test-list-invert ci/without-pictures.txt
+      - run: npx playwright test --project=chromium --project=mobile-chrome --shard=${{ matrix.shard }}/2 --workers=2 --test-list-invert ci/without-pictures.txt
       # Each shard's results, traces and screenshots, for the report job. They hold this run's
       # passwords, which no longer open anything, and customers' test data.
       - uses: actions/upload-artifact@v7
@@ -99,10 +102,11 @@ jobs:
           path: e2e/blob-report/
           retention-days: 1
 
-  # One HTML report from both shards, kept for a week.
+  # One HTML report from both shards, kept for a week. It runs when the shards ran, failed or not;
+  # when smoke failed and the shards were skipped, there is nothing to merge.
   report:
     needs: e2e
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -125,7 +129,8 @@ jobs:
           path: e2e/playwright-report/
           retention-days: 7
 
-  # The tests in quarantine, alone (docs/flake-policy.md). It reports and never blocks.
+  # The tests in quarantine, alone (docs/flake-policy.md). It reports and never blocks; its report
+  # keeps a failure's files for the test's issue.
   quarantine:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -152,4 +157,13 @@ jobs:
         working-directory: app
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --grep "@quarantine" --project=chromium --project=mobile-chrome --pass-with-no-tests
+      - run: npx playwright test --grep "@quarantine" --project=chromium --project=mobile-chrome --workers=2 --pass-with-no-tests
+      - name: Turn the quarantine run's blob report into an HTML report
+        if: ${{ !cancelled() && hashFiles('e2e/blob-report/*.zip') != '' }}
+        run: npx playwright merge-reports --reporter html ./blob-report
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && hashFiles('e2e/blob-report/*.zip') != '' }}
+        with:
+          name: quarantine-report-attempt-${{ github.run_attempt }}
+          path: e2e/playwright-report/
+          retention-days: 7

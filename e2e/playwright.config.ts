@@ -34,7 +34,7 @@ function suiteCopyServer() {
     cwd: path.join(__dirname, '..', 'app'),
     url: `${environment.baseURL}/api/health`,
     reuseExistingServer: false,
-    // Every setting Fernhill reads, so nothing is filled in from app/.env. The 2 staff
+    // Every setting Fernhill reads but 3, so nothing is filled in from app/.env. The 2 staff
     // passwords and the test key are not listed: the server inherits them from this process,
     // where required() has checked them, and a value listed here is written into every blob
     // report, passing runs included (Chapter 21).

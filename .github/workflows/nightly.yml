@@ -1,5 +1,7 @@
-# Every weekday night: every project, Firefox and WebKit included, in a shuffled order whose
-# seed the log keeps (Chapter 19). It catches what the pull-request runs leave out.
+# Sunday to Thursday at 20:23 UTC: every project, Firefox and WebKit included, at 2 workers, in a
+# shuffled order whose shuffle seed the log keeps (Chapter 19). It catches what the pull-request
+# runs leave out. GitHub may start a scheduled run late, or drop it when busy, and turns schedules
+# off in a public repository after 60 days without activity.
 name: nightly
 
 on:
@@ -38,7 +40,7 @@ jobs:
         working-directory: app
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --shuffle --test-list-invert ci/without-pictures.txt
+      - run: npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --workers=2 --shuffle --test-list-invert ci/without-pictures.txt
       - name: Turn the blob report into an HTML report
         if: ${{ !cancelled() }}
         run: npx playwright merge-reports --reporter html ./blob-report

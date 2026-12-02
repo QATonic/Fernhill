@@ -98,14 +98,15 @@ it, with the reason in the report, and fails it once the date has passed. `FERNH
 every chapter tag the quarantine is empty: in `e2e/`, `npx playwright test --list --grep "@quarantine"
 --pass-with-no-tests` prints `Total: 0 tests in 0 files`.
 
-Continuous integration. `.github/workflows/e2e.yml` runs on every pull request and every push to `main`: the `@smoke`
-tests first, then the 2 Chromium projects in 2 shards, one machine each, then a job that merges the shards' blob
-reports into one HTML report, the artifact `e2e-report-attempt-<n>`, kept 7 days. The quarantine runs beside them
-and never blocks. `.github/workflows/nightly.yml` runs every project, shuffled, on weekday nights. The picture tests
+Continuous integration. `.github/workflows/e2e.yml` runs on every pull request and every push to `main`: the type
+check and the `@smoke` tests first, then the 2 Chromium projects in 2 shards, one machine each, then a job that merges
+the shards' blob reports into one HTML report, the artifact `e2e-report-attempt-<n>`, kept 7 days. The quarantine
+runs beside them, never blocks and keeps its own report. `.github/workflows/nightly.yml` runs every project,
+shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. The picture tests
 (`tests/visual/`) are left out on CI with `--test-list-invert ci/without-pictures.txt` until Chapter 22 runs them in
-the container their baselines are drawn in. On CI the staff passwords and the test key are made up for each run and
-masked in the log: the suite's copy of Fernhill lives only on the CI machine, so nothing it leaves behind opens
-anything once the job ends, and the workflows need no repository secret. Every artifact and log can be read by
+a container that draws the same on every machine. On CI the staff passwords and the test key are made up for each
+run and masked in the log: the suite's copy of Fernhill lives only on its CI machine, so what a report holds opens
+nothing once the job ends, and the workflows need no repository secret. Every artifact and log can be read by
 anyone with read access to the repository. Rerunning a failed job without reading it is a retry by hand
 (`docs/flake-policy.md`).
 
