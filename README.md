@@ -83,6 +83,15 @@ order. The setup project saves the staff sessions without a cookie expiry, so a 
 to 30 minutes after the last one; a run whose last 30 minutes use no staff session fails its session teardowns,
 because the sessions have already ended.
 
+Flaky tests. A test that fails some of the time is handled by `docs/flake-policy.md`. On CI (`CI` set) a failed test
+runs once more, alone, after every other test, and a test that needed that retry still fails the run; the traces of the
+failed attempt and of its retry are both kept. Locally there are no retries. Before calling a failure flaky, read its
+first attempt and measure its rate with `--repeat-each` at the worker count where it failed. A test that cannot be
+fixed at once is tagged `@quarantine` with an `issue` and a `quarantined until` date; the `quarantine` fixture skips
+it, with the reason in the report, and fails it once the date has passed. `FERNHILL_QUARANTINE=1 npx playwright test
+--grep "@quarantine"` runs the quarantine on its own (the policy gives the Windows forms). At every chapter tag the
+quarantine is empty: in `e2e/`, `npx playwright test --list --grep "@quarantine"` prints `Total: 0 tests in 0 files`.
+
 The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
 a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,
 and who it speaks for is the context it was given: `requestAs(who)` in an API test, `page.request` in a UI test that
