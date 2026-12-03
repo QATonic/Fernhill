@@ -118,6 +118,19 @@ nothing once the job ends, and the workflows need no repository secret. Every ar
 anyone with read access to the repository. Rerunning a failed job without reading it is a retry by hand
 (`docs/flake-policy.md`).
 
+Reports. Locally a run prints the list, writes an HTML report to `e2e/playwright-report/` and, beside it,
+`summary.md` from `e2e/reporters/run-summary.ts`: the counts, every test that failed or needed a retry, the 5
+slowest tests and the environment. On CI each job prints the list, writes a blob report and puts the summary on the
+run's page; the shards add `--add-reporter=github`, so a failure also shows on the pull request's lines. The report
+job merges the shards with `e2e/merge.config.ts`, which names the reporters and nothing else, so it needs no
+passwords; `summary.md` is in the merged report. The nightly run keeps `e2e/history/runs.jsonl`, the outcomes of its
+last 14 runs, in GitHub's cache, and its summary lists every test that failed or needed a retry in them. The summary
+prints titles and places, never an error message. Reports carry what tests typed: the HTML report's step titles hold
+the staff passwords, the JSON report holds them in its config, and the Perfetto file in its step names. On CI they are
+made up for the run; no report from a run with real passwords leaves the machine. The config's `metadata` names the
+environment in every report. For a timeline of the workers, add `--reporter=perfetto` and open the file at
+ui.perfetto.dev.
+
 The API layer, `e2e/api/fernhill-api.ts`, holds `FernhillApi`: one method per call a test makes, built with `new` on
 a request context, as the page layer is built on a page. It returns the response and leaves every check to the test,
 and who it speaks for is the context it was given: `requestAs(who)` in an API test, `page.request` in a UI test that
@@ -212,8 +225,10 @@ markup knowledge. Three rules:
 3. Never decide who is logged in: a page object works for whoever owns the `Page` it is given.
 
 A test builds a class with `new`, on the page fixture it asked for: `new ProductEditor(adminPage)`. The page layer
-imports from `e2e/fixtures/index.ts` too, and imports types only; in `e2e/`,
-`grep -rn "from '../fixtures'" components pages api | grep -v "import type"` prints nothing.
+imports from `e2e/fixtures/index.ts` too: types, and `test` for a step (`test.step(…, { box: true })`) where one
+method does several actions; in `e2e/`,
+`grep -rn "from '../fixtures'" components pages api | grep -v "import type" | grep -v "import { test, type"` prints
+nothing.
 
 | Page layer | What it names |
 | --- | --- |
