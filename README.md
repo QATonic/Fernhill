@@ -174,8 +174,9 @@ Pictures. A screenshot test in `e2e/tests/visual/` pictures one part of a page t
 page layer or by role and name, and compares it with a baseline in the `-snapshots` folder beside its spec, one per
 project. Pictures run in `chromium` and `mobile-chrome` only. A picture holds still by the page's clock, installed
 and paused before `goto()`, and by data the test sets; it shows only seed data and values the test set, since
-baselines are published with the repository. Baselines are drawn in Playwright's image, never by a laptop's own
-browser: by `baselines.yml`, or on your machine through the image's browser. For that, run `npm run browsers` in
+baselines are published with the repository. Baselines are drawn only by `baselines.yml`, in Playwright's image, never
+by a laptop: every machine names them `-linux`, so a local `--update-snapshots` would overwrite them. To compare on
+your machine as CI does, borrow the image's browser: run `npm run browsers` in
 `e2e/` (Docker), and in another shell set `FERNHILL_BROWSERS=ws://127.0.0.1:3333/` before
 `npx playwright test tests/visual`; the config then borrows that browser and lets it reach Fernhill on your
 `localhost`. Every baseline file name ends in `-linux`, whatever machine runs Playwright Test (the config's

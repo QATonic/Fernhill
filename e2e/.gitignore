@@ -19,7 +19,6 @@ node_modules/
 # Saved login sessions, from Chapter 9
 /.auth/
 
-# Screenshot baselines are made and committed on Linux. Pictures made on macOS or Windows
-# stay on that machine: another system draws the same page differently.
-/tests/visual/**/*-darwin.png
-/tests/visual/**/*-win32.png
+# Screenshot baselines are named -linux on every machine (playwright.config.ts) and drawn only by
+# .github/workflows/baselines.yml in Playwright's image (Chapter 22). Never run --update-snapshots
+# here: it would overwrite them with this machine's pictures.
