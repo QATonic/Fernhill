@@ -1,0 +1,21 @@
+# 0016: The decisions a tool can check are lint rules, errors only, each naming its chapter
+
+- Status: Accepted
+- Date: 2026-12-04
+- Chapter: 24
+
+## Context
+
+Rules kept in README paragraphs and `grep` checks miss cases and are not run; rules a tool enforces without a reason get disabled.
+
+## Decision
+
+`e2e/eslint.config.mjs` encodes the decisions above that a tool can check, every rule an error with a message that names its chapter. An exception is an `eslint-disable-next-line <rule> -- <reason>` comment; one without a reason, or one that disables nothing, fails. What a tool cannot judge is in `docs/review.md`.
+
+## Consequences
+
+`npm run lint` in smoke, before any test. Changing a rule starts with a new record.
+
+## Alternatives
+
+Warnings: decay into noise; review only: inconsistent and slow.

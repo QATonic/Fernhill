@@ -1,0 +1,42 @@
+# Review standard
+
+What a reviewer checks in a change to the suite that the lint cannot (Chapter 24). The lint
+(`npm run lint`) checks the rest; each item here names the decision it comes from, in
+`docs/decisions/`. A reviewer who finds a rule here that a tool could check proposes the lint rule.
+
+## Every test
+
+- [ ] The title says the behavior a customer or a staff member sees, and the test checks that and
+      nothing else: one claim per test.
+- [ ] Every check is written in the test, not in the page layer or a helper (0003).
+- [ ] The test makes the data it changes, through a fixture (0004), and asks for one page
+      fixture: `page`, `adminPage`, `supportPage`, `customerPage` or `cartPage` (0002).
+- [ ] A wait starts before the action that causes what it waits for (0006).
+- [ ] A test that reads or counts a listing every test can change takes the `catalog` lock (0011).
+- [ ] A skip says why; the lint checks that a condition decides it.
+
+## Fixtures
+
+- [ ] Teardown sits beside its setup, after `use()`, and runs when the test failed (0004).
+- [ ] Worker scope only for what no test can change: the environment and the test controls (0001).
+- [ ] A fixture that hands out a staff session never logs in, out or signs up through it (0002).
+- [ ] A dialog handler, a route or a clock a fixture installs is the fixture's to remove (0006).
+- [ ] A new fixture goes in the module of its concern (0018).
+
+## Responses and the server
+
+- [ ] `toBeOK()` only on a context the test owns; a staff or test-control response is checked by
+      its status, with its text in the message (0005).
+- [ ] A mock stands in for the server only when the claim is about the page (0006).
+
+## Pictures and scans
+
+- [ ] A renamed spec, project or picture moves its baselines with it, through `baselines.yml` (0008).
+- [ ] A change to the known accessibility findings names the issue raised (0009).
+
+## The suite itself
+
+- [ ] A quarantined test's issue names its owner and the date it ends (0012).
+- [ ] A change to a rule, a layer or a workflow comes with a new decision record, or the record it
+      supersedes (`docs/decisions/README.md`).
+- [ ] Every `eslint-disable` comment's reason would convince the next reader (0016).

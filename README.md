@@ -14,6 +14,17 @@
 
 ## How the suite is organized
 
+Architecture. The suite has 5 layers, and the lint holds each to the imports it may make (Chapter 24): specs and setup
+(`e2e/tests/`, `e2e/setup/`) import `test` and `expect` from `e2e/fixtures/index.ts`; the fixtures, kept by concern in
+`e2e/fixtures/` (`run.ts`, `data.ts`, `sessions.ts`, `pages.ts`, `matchers.ts`) and joined in `index.ts` with
+`mergeTests()`, use the page layer (`e2e/components/`, `e2e/pages/`), the API client (`e2e/api/`) and the data builders
+(`e2e/data/`). The rules a tool can check are in `e2e/eslint.config.mjs`, every one an error whose message names the
+chapter that decided it; `npm run lint` in `e2e/` runs them, and the smoke job runs them before any test. An exception
+is an `eslint-disable-next-line <rule> -- <reason>` comment. What a tool cannot judge is in `docs/review.md`, and why
+each rule exists is in `docs/decisions/`, one record per decision. The lint reads TypeScript with TypeScript 6,
+installed as `typescript`, while `npm run typecheck` runs TypeScript 7, installed as `@typescript/native`
+(`docs/decisions/0017-two-typescripts.md`).
+
 One spec file per feature. `e2e/tests/storefront/`, `e2e/tests/account/` and `e2e/tests/admin/` group specs by who
 uses the page; `e2e/tests/api/`, `e2e/tests/visual/` and `e2e/tests/a11y/` group them by the kind of check. A `describe` block names the state
 its tests start from, and builds that state again for each test, with a hook or with a fixture option. No test
@@ -24,8 +35,7 @@ a feature by its path. Before you trust a change, run
 `npx playwright test --workers=2 --shuffle` and note the seed it prints.
 
 Specs import from `e2e/fixtures/index.ts` and from nowhere else in Playwright or axe. When a spec needs a Playwright
-type, `fixtures/index.ts` exports it too; in `e2e/`,
-`grep -rnE "from '(@playwright/test|@axe-core/playwright)'" tests setup components pages data api` prints nothing. A test
+type, `fixtures/index.ts` exports it too; the lint checks it. A test
 asks for what it needs by name, and asks for one page fixture at most: `cartPage`, `adminPage`, `supportPage` or
 `customerPage`.
 
@@ -68,7 +78,7 @@ changed by none), the run (the staff sessions and the leak check) or a test. A t
 and orders with the factory fixtures, which take their defaults from the builders in `e2e/data/` and delete each
 record after the test; an account made through the sign-up form comes from `newAccount`. A test sets every value it
 checks, and a test that checks the order of a list sets the times. The builders import nothing from Playwright or the
-fixtures file: in `e2e/`, `grep -rnE "@playwright|/fixtures'" data environments.ts` prints nothing. After every run, the `teardown`
+fixtures file, and the lint checks it. After every run, the `teardown`
 project's leak check (`e2e/setup/leaks.teardown.ts`) fails if the suite's copy of Fernhill still holds a customer,
 an order or a test product. Where the environment has no test controls, the factories skip the test that asks, with
 the reason in the report. The leak check counts only on the suite's copy, and skips elsewhere.
@@ -79,8 +89,7 @@ every test reads cannot be copied, so a test that publishes a product takes the 
 (`{ lock: 'catalog' }`), and so does every test that counts a listing: Playwright Test never runs two of them at once.
 Before you add a test that counts a listing or takes a picture of one, find the others with
 `grep -rnE "Showing|toHaveCount|toHaveScreenshot|toMatchAriaSnapshot" tests`. A lock holds within one run, never
-across shards or machines. No test resets Fernhill, which is run-level: in `e2e/`,
-`grep -rn "api/test/reset" tests setup fixtures api data components pages` prints nothing. To split a run, give each
+across shards or machines. No test resets Fernhill, which is run-level, and the lint checks it. To split a run, give each
 machine one shard, `npx playwright test --shard=1/2` and `--shard=2/2`; every shard runs the target check, the logins
 and the teardowns. The suite's copy of Fernhill always listens on port 3100, so run one run of it at a time per
 machine, shards included. A shuffled run prints its seed on its `Running` line, and `--shuffle=<seed>` repeats that
@@ -99,8 +108,8 @@ it, with the reason in the report, and fails it once the date has passed. `FERNH
 every chapter tag the quarantine is empty: in `e2e/`, `npx playwright test --list --grep "@quarantine"
 --pass-with-no-tests` prints `Total: 0 tests in 0 files`.
 
-Continuous integration. `.github/workflows/e2e.yml` runs on every pull request and every push to `main`: the type
-check and the `@smoke` tests first, then the 2 Chromium projects in 2 shards, one machine each, then a job that merges
+Continuous integration. `.github/workflows/e2e.yml` runs on every pull request and every push to `main`: the image
+check, actionlint, the type check, the lint and the `@smoke` tests first, then the 2 Chromium projects in 2 shards, one machine each, then a job that merges
 the shards' blob reports into one HTML report, the artifact `e2e-report-attempt-<n>`, kept 7 days. The quarantine
 runs beside them, never blocks and keeps its own report. `.github/workflows/nightly.yml` runs every project,
 shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. Every job runs in Playwright's
@@ -170,8 +179,7 @@ the factories skip without test controls, and pictures, scans and the leak check
 copy itself. Before anything else, the `target` project (`e2e/setup/target.setup.ts`) checks that the copy answers and that its
 test controls are on or off as the environment says; the logins depend on it, so none reaches a copy it rejects.
 After the run, `e2e/setup/sessions.teardown.ts` logs out of the staff sessions the run saved. Only
-`playwright.config.ts` and `e2e/fixtures/index.ts` read `environments.ts`, and no spec sets `environment`; in `e2e/`,
-`grep -rn "environments'" tests setup components pages data api` and `grep -rnE "use\(\{[^}]*environment" tests` print nothing.
+`playwright.config.ts` and the fixtures read `environments.ts`, and no spec sets `environment`; the lint checks both.
 The book's staging is a stand-in: Fernhill's image, run with `e2e/.env.staging` holding its two passwords. From
 the repository's root:
 
@@ -229,13 +237,8 @@ markup knowledge. Three rules:
 
 A test builds a class with `new`, on the page fixture it asked for: `new ProductEditor(adminPage)`. The page layer
 imports from `e2e/fixtures/index.ts` too: types, and in `components/` and `pages/` `test` for a step
-(`test.step(…, { box: true })`) where one method does several actions; `api/` imports types only. In `e2e/` this
-prints nothing:
-
-```bash
-grep -rn "from '../fixtures'" components pages api | grep -v "import type" \
-  | grep -vE "^(components|pages)/[^:]+:[0-9]+:import \{ test(, type \w+)* \} from '../fixtures';$"
-```
+(`test.step(…, { box: true })`) where one method does several actions; `api/` imports types only. The lint checks
+both, and that no class named `…Page` lives outside `pages/`.
 
 | Page layer | What it names |
 | --- | --- |

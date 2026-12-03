@@ -1,6 +1,6 @@
 # Fernhill flake policy
 
-What the suite does when a test fails some of the time. Chapter 20.
+What the suite does when a test fails some of the time. Chapter 20; the decision is `docs/decisions/0012-flake-policy.md`.
 
 ## What a flaky test is
 
