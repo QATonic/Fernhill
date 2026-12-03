@@ -38,6 +38,8 @@ jobs:
       options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
+      # Every image tag names the installed version; it needs only Node.js, so it runs first.
+      - run: node ci/check-image-tags.mjs
       - name: Make this run's passwords and test key
         run: |
           for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
@@ -48,7 +50,6 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
-      - run: node ci/check-image-tags.mjs
       - run: npm run typecheck
       - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2
       - name: Turn the smoke run's blob report into an HTML report
