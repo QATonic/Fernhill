@@ -68,7 +68,7 @@ export default tseslint.config(
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: {
-      // Chapter 13 and 23: a wait, an action or an async matcher is awaited where it starts.
+      // Chapters 13 and 23: a wait, an action or an async matcher is awaited where it starts.
       '@typescript-eslint/no-floating-promises': 'error',
       // Chapter 4: an exception names its reason, after "--", where it is made.
       '@eslint-community/eslint-comments/require-description': ['error', { ignore: [] }],
