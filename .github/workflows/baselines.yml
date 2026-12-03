@@ -37,18 +37,20 @@ jobs:
         working-directory: app
       - run: npm ci
       # The committed pictures against this image's, writing nothing: the report's diffs are what
-      # the reviewer reads. A difference fails this step and not the job.
+      # the reviewer reads, and the summary on the run's page says which pictures differ (Chapter 23).
+      # A difference fails this step and not the job.
       - name: Compare
         continue-on-error: true
-        run: npx playwright test tests/visual/ --project=chromium --project=mobile-chrome --workers=2 --update-snapshots=none --reporter=html
+        run: npx playwright test tests/visual/ --project=chromium --project=mobile-chrome --workers=2 --update-snapshots=none --reporter=html,./reporters/run-summary.ts
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: baselines-report-${{ github.run_id }}
           path: e2e/playwright-report/
           retention-days: 7
+      # The list only: a summary from this step would read "passed" above Compare's.
       - name: Draw the pictures that changed
-        run: npx playwright test tests/visual/ --project=chromium --project=mobile-chrome --workers=2 --update-snapshots=changed
+        run: npx playwright test tests/visual/ --project=chromium --project=mobile-chrome --workers=2 --update-snapshots=changed --reporter=list
       - uses: actions/upload-artifact@v7
         with:
           name: baselines-${{ github.run_id }}

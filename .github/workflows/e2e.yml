@@ -51,7 +51,8 @@ jobs:
         working-directory: app
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2
+      # github puts each failure on the pull request's lines: when smoke fails, the shards never run.
+      - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2 --add-reporter=github
       - name: Turn the smoke run's blob report into an HTML report
         if: ${{ !cancelled() }}
         run: npx playwright merge-reports --reporter html ./blob-report
