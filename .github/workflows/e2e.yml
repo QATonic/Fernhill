@@ -1,6 +1,7 @@
-# Fernhill's end-to-end tests (Chapter 21). Every job that runs tests builds, seeds and starts the
-# suite's copy of Fernhill on its own CI machine, so the staff passwords and the test key are made
-# up for the run and stop opening anything when the job ends: nothing here is a repository secret.
+# Fernhill's end-to-end tests (Chapter 21). Every job runs in Playwright's image (Chapter 22) and
+# builds, seeds and starts the suite's copy of Fernhill there, so the staff passwords and the test
+# key are made up for the run and stop opening anything when the job ends: nothing here is a
+# repository secret.
 name: e2e
 
 on:
@@ -30,15 +31,13 @@ jobs:
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Playwright's image: its browsers, their system packages, its fonts and Node.js, all of one
+    # version (Chapter 22). The tag names the version e2e/package-lock.json installs.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: |
-            app/package-lock.json
-            e2e/package-lock.json
       - name: Make this run's passwords and test key
         run: |
           for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
@@ -49,7 +48,7 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: node ci/check-image-tags.mjs
       - run: npm run typecheck
       - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2
       - name: Turn the smoke run's blob report into an HTML report
@@ -67,19 +66,16 @@ jobs:
     needs: smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # The same image as smoke.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: |
-            app/package-lock.json
-            e2e/package-lock.json
       - name: Make this run's passwords and test key
         run: |
           for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
@@ -90,9 +86,7 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      # The picture tests wait for Chapter 22's container, where their baselines are drawn.
-      - run: npx playwright test --project=chromium --project=mobile-chrome --shard=${{ matrix.shard }}/2 --workers=2 --test-list-invert ci/without-pictures.txt
+      - run: npx playwright test --project=chromium --project=mobile-chrome --shard=${{ matrix.shard }}/2 --workers=2
       # Each shard's results, traces and screenshots, for the report job. They hold this run's
       # passwords, which no longer open anything, and customers' test data.
       - uses: actions/upload-artifact@v7
@@ -109,13 +103,12 @@ jobs:
     if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # The same image as smoke.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: e2e/package-lock.json
       - run: npm ci
       - uses: actions/download-artifact@v8
         with:
@@ -134,18 +127,15 @@ jobs:
   quarantine:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # The same image as smoke.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
     continue-on-error: true
     env:
       FERNHILL_QUARANTINE: 1
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: |
-            app/package-lock.json
-            e2e/package-lock.json
       - name: Make this run's passwords and test key
         run: |
           for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
@@ -156,7 +146,6 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npx playwright test --grep "@quarantine" --project=chromium --project=mobile-chrome --workers=2 --pass-with-no-tests
       - name: Turn the quarantine run's blob report into an HTML report
         if: ${{ !cancelled() && hashFiles('e2e/blob-report/*.zip') != '' }}

@@ -1,4 +1,0 @@
-# Passed to --test-list-invert on CI: the picture tests, which run only where their baselines
-# are drawn (Chapter 22's container). Paths are relative to testDir, so not "tests/visual/...".
-visual/account.spec.ts
-visual/storefront.spec.ts

@@ -1,7 +1,8 @@
-# Sunday to Thursday at 20:23 UTC: every project, Firefox and WebKit included, at 2 workers, in a
-# shuffled order whose shuffle seed the log keeps (Chapter 19). It catches what the pull-request
-# runs leave out. GitHub may start a scheduled run late, or drop it when busy, and turns schedules
-# off in a public repository after 60 days without activity.
+# Sunday to Thursday at 20:23 UTC, in Playwright's image (Chapter 22): every project, Firefox and
+# WebKit included, the pictures in, at 2 workers, in a shuffled order whose shuffle seed the log
+# keeps (Chapter 19). It catches what the pull-request runs leave out. GitHub may start a scheduled
+# run late, or drop it when busy, and turns schedules off in a public repository after 60 days
+# without activity.
 name: nightly
 
 on:
@@ -20,15 +21,13 @@ jobs:
   all-projects:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # Playwright's image: its browsers, their system packages, its fonts and Node.js, all of one
+    # version (Chapter 22). The tag names the version e2e/package-lock.json installs.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: |
-            app/package-lock.json
-            e2e/package-lock.json
       - name: Make this run's passwords and test key
         run: |
           for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
@@ -39,8 +38,7 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --workers=2 --shuffle --test-list-invert ci/without-pictures.txt
+      - run: npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --workers=2 --shuffle
       - name: Turn the blob report into an HTML report
         if: ${{ !cancelled() }}
         run: npx playwright merge-reports --reporter html ./blob-report
