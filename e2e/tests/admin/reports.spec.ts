@@ -11,6 +11,7 @@ test('the legacy report filters by name and by stock', async ({ adminPage }) => 
   // "Max stock" has no label: the field is found from the text beside it.
   // Fernhill issue to raise: give this input a label.
   await nameFilter.fill('');
+  // eslint-disable-next-line playwright/no-raw-locators -- the legacy report's field has no label (Chapter 3)
   await adminPage.getByText('Max stock').locator('xpath=following-sibling::input[1]').fill('1');
   await expect(adminPage.getByText('Kestrel Stove', { exact: true })).toBeVisible();
   await expect(adminPage.getByText('Ridgeline 2 Tent', { exact: true })).toBeHidden();

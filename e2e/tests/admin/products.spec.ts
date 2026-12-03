@@ -6,6 +6,7 @@ test('the products table shows the stock of named products', { tag: '@smoke' }, 
   await adminPage.goto('/admin/products');
 
   // The stock column: the third data cell of a row.
+  // eslint-disable-next-line playwright/no-nth-methods -- the table's cells have no names; the column is its place
   const stock = adminPage.getByRole('cell').nth(2);
   await expect(stock.within(adminPage.getByRole('row', { name: 'Kestrel Stove' }))).toHaveText('1');
   await expect(stock.within(adminPage.getByRole('row', { name: 'Tarn 45 Pack' }))).toHaveText('0');
