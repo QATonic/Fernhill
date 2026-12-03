@@ -41,11 +41,18 @@ test('a sold-out size cannot be chosen', async ({ page }) => {
 });
 
 test('adding a product announces it, then the message goes', async ({ page }) => {
+  // The page's timers run on this test's clock, held still until the test moves it: the 4 s the
+  // message stays are measured, not waited for (Chapter 23).
+  await page.clock.install({ time: new Date('2026-11-08T09:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-08T10:00:00Z'));
   await page.goto('/products/folding-spork');
   await page.getByRole('button', { name: 'Add to cart' }).click();
 
   const message = page.getByRole('status').getByText('Added Folding Spork to cart');
   await expect(message).toBeVisible();
-  // Fernhill keeps the message for 4 s (STATUS_MESSAGE_MS); 5 s leaves too little margin.
-  await expect(message).toBeHidden({ timeout: 8_000 });
+  // Fernhill keeps the message for 4 s (STATUS_MESSAGE_MS in app/src/state.tsx).
+  await page.clock.runFor(3_999);
+  await expect(message).toBeVisible();
+  await page.clock.runFor(1);
+  await expect(message).toBeHidden();
 });
