@@ -1,14 +1,16 @@
 diff --git a/e2e/tests/storefront/cart.spec.ts b/e2e/tests/storefront/cart.spec.ts
-index a55413e..9eaf76a 100644
+index a55413e..d6f6bbf 100644
 --- a/e2e/tests/storefront/cart.spec.ts
 +++ b/e2e/tests/storefront/cart.spec.ts
-@@ -106,12 +106,16 @@ test.describe('with a spork and a mug in the cart', () => {
+@@ -106,12 +106,18 @@ test.describe('with a spork and a mug in the cart', () => {
    });
  
    test('quick changes are saved in one request', async ({ cartPage }) => {
-+    // The page's timers run on this test's clock, so the 3 presses are quick however slow the
-+    // machine: no time passes between them until the test moves the clock past the 400 ms wait.
-+    await cartPage.clock.install();
++    // The page's timers run on this test's clock, held still: the 3 presses are quick however slow
++    // the machine (Firefox in Playwright's image once took over 400 ms between 2 of them), and the
++    // save waits until the test moves the clock past its 400 ms.
++    await cartPage.clock.install({ time: new Date('2026-11-08T09:00:00Z') });
++    await cartPage.clock.pauseAt(new Date('2026-11-08T10:00:00Z'));
      const quantity = cartPage.getByRole('spinbutton', { name: 'Quantity of Folding Spork' });
      // Started before the key presses, so it cannot miss the save.
      const saving = cartPage.waitForRequest((r) => r.method() === 'PATCH' && r.url().includes('/api/cart/items/'));

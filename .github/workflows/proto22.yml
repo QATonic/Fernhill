@@ -242,29 +242,22 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
-      - name: F1 the cart test as it is, firefox, 2 workers
-        continue-on-error: true
-        run: npx playwright test -g "quick changes are saved in one request" --project=firefox --repeat-each=40 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|Received|quantity" | head -20
-      - name: F2 the same at 1 worker
-        continue-on-error: true
-        run: npx playwright test -g "quick changes are saved in one request" --project=firefox --repeat-each=40 --workers=1 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky" | head -10
-      - name: F3 the same in chromium, webkit and mobile-safari, 2 workers
-        continue-on-error: true
-        run: npx playwright test -g "quick changes are saved in one request" --project=chromium --project=webkit --project=mobile-safari --repeat-each=40 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|\] ›" | head -20
-      - name: F4 the clock version, every project that runs it, 2 workers
+      - name: F6 the paused-clock version, firefox, 2 workers, 120 times
         continue-on-error: true
         run: |
           git -C .. apply ci-proto/cart-clock.patch
           git -C .. diff --stat
-          npx playwright test -g "quick changes are saved in one request" --project=firefox --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --repeat-each=40 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|\] ›" | head -20
-      - name: F5 the clock version against a page that saves on every change
+          npx playwright test -g "quick changes are saved in one request" --project=firefox --repeat-each=120 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|Error|Expected|Received|quantity|›" | head -30
+      - name: F7 the paused-clock version, the other 4 projects, 2 workers, 40 times
+        continue-on-error: true
+        run: npx playwright test -g "quick changes are saved in one request" --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --repeat-each=40 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|Error|›" | head -20
+      - name: F8 the paused-clock version against a page that saves on every change
         continue-on-error: true
         run: |
           perl -0pi -e 's/window\.setTimeout\(async \(\) => \{/(async () => {/; s/\}, QUANTITY_DEBOUNCE_MS\);/})() as unknown as number;/' ../app/src/pages/CartPage.tsx
-          git -C .. diff --stat app
-          npx playwright test -g "quick changes are saved in one request" --project=chromium --workers=2 --retries=0 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|Expected|Received|quantity" | head -12
+          npx playwright test -g "quick changes are saved in one request" --project=chromium --workers=2 --retries=0 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|Expected|Received|quantity" | head -12 || true
           git -C .. checkout -- app
-      - name: V1 what a failed attempt keeps in the image, with CI's retry
+      - name: V2 what each failed attempt keeps in the image
         continue-on-error: true
         run: |
           cat > tests/scratch.spec.ts <<'SPEC'
@@ -274,5 +267,5 @@ jobs:
             await expect(page.getByRole('heading', { name: 'Not on this page' })).toBeVisible({ timeout: 2_000 });
           });
           SPEC
-          npx playwright test tests/scratch.spec.ts --project=chromium --project=firefox --workers=2 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|✘|retry"
+          npx playwright test tests/scratch.spec.ts --project=chromium --project=firefox --workers=2 --reporter=dot > /dev/null 2>&1 || true
           find test-results -type f -path '*scratch*' -exec ls -l {} + | awk '{print $5, $9}'
