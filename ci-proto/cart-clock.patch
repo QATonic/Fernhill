@@ -1,0 +1,21 @@
+diff --git a/e2e/tests/storefront/cart.spec.ts b/e2e/tests/storefront/cart.spec.ts
+index a55413e..9eaf76a 100644
+--- a/e2e/tests/storefront/cart.spec.ts
++++ b/e2e/tests/storefront/cart.spec.ts
+@@ -106,12 +106,16 @@ test.describe('with a spork and a mug in the cart', () => {
+   });
+ 
+   test('quick changes are saved in one request', async ({ cartPage }) => {
++    // The page's timers run on this test's clock, so the 3 presses are quick however slow the
++    // machine: no time passes between them until the test moves the clock past the 400 ms wait.
++    await cartPage.clock.install();
+     const quantity = cartPage.getByRole('spinbutton', { name: 'Quantity of Folding Spork' });
+     // Started before the key presses, so it cannot miss the save.
+     const saving = cartPage.waitForRequest((r) => r.method() === 'PATCH' && r.url().includes('/api/cart/items/'));
+     await quantity.press('ArrowUp');
+     await quantity.press('ArrowUp');
+     await quantity.press('ArrowUp');
++    await cartPage.clock.runFor(400);
+ 
+     const save = await saving;
+     // The first save already carries the last quantity: the page waited for the typing to stop.

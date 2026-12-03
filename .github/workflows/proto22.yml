@@ -187,7 +187,7 @@ jobs:
           docker logs staging 2>&1 | tail -3
 
   on-host:
-    if: github.event_name == 'push'
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -214,3 +214,65 @@ jobs:
         run: |
           npx playwright test visual/ --project=chromium --project=mobile-chrome --workers=2 --retries=0 --update-snapshots=changed --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "re-generated|passed|failed|pixels"
           sha256sum tests/visual/*-snapshots/*.png
+
+  flake:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - name: S1 the default shell in a container job
+        working-directory: .
+        shell: sh
+        run: echo "sh step"
+      - name: S2 a step with no shell named
+        working-directory: .
+        run: |
+          echo "0=$0"; readlink /proc/$$/exe; ps -o args= -p $$ || true
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - name: F1 the cart test as it is, firefox, 2 workers
+        continue-on-error: true
+        run: npx playwright test -g "quick changes are saved in one request" --project=firefox --repeat-each=40 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|Received|quantity" | head -20
+      - name: F2 the same at 1 worker
+        continue-on-error: true
+        run: npx playwright test -g "quick changes are saved in one request" --project=firefox --repeat-each=40 --workers=1 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky" | head -10
+      - name: F3 the same in chromium, webkit and mobile-safari, 2 workers
+        continue-on-error: true
+        run: npx playwright test -g "quick changes are saved in one request" --project=chromium --project=webkit --project=mobile-safari --repeat-each=40 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|\] ›" | head -20
+      - name: F4 the clock version, every project that runs it, 2 workers
+        continue-on-error: true
+        run: |
+          git -C .. apply ci-proto/cart-clock.patch
+          git -C .. diff --stat
+          npx playwright test -g "quick changes are saved in one request" --project=firefox --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --repeat-each=40 --workers=2 --retries=0 --reporter=dot 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|flaky|\] ›" | head -20
+      - name: F5 the clock version against a page that saves on every change
+        continue-on-error: true
+        run: |
+          perl -0pi -e 's/window\.setTimeout\(async \(\) => \{/(async () => {/; s/\}, QUANTITY_DEBOUNCE_MS\);/})() as unknown as number;/' ../app/src/pages/CartPage.tsx
+          git -C .. diff --stat app
+          npx playwright test -g "quick changes are saved in one request" --project=chromium --workers=2 --retries=0 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|Expected|Received|quantity" | head -12
+          git -C .. checkout -- app
+      - name: V1 what a failed attempt keeps in the image, with CI's retry
+        continue-on-error: true
+        run: |
+          cat > tests/scratch.spec.ts <<'SPEC'
+          import { test, expect } from '@playwright/test';
+          test('the home page shows a heading it does not have', async ({ page }) => {
+            await page.goto('/');
+            await expect(page.getByRole('heading', { name: 'Not on this page' })).toBeVisible({ timeout: 2_000 });
+          });
+          SPEC
+          npx playwright test tests/scratch.spec.ts --project=chromium --project=firefox --workers=2 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|✘|retry"
+          find test-results -type f -path '*scratch*' -exec ls -l {} + | awk '{print $5, $9}'
