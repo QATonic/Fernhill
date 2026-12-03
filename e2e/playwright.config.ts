@@ -76,6 +76,12 @@ export default defineConfig<FernhillOptions>({
     // An action that cannot happen fails here, with its call log, instead of
     // waiting out the 30 s test timeout.
     actionTimeout: 10_000,
+    // A browser borrowed from Playwright's image (npm run browsers), so pictures are drawn as on
+    // CI. The browser's own localhost is its container: '<loopback>' sends localhost back here,
+    // to Fernhill on 3100 and 3101. Unset, Playwright Test launches a browser on this machine.
+    connectOptions: process.env.FERNHILL_BROWSERS
+      ? { wsEndpoint: process.env.FERNHILL_BROWSERS, exposeNetwork: '<loopback>' }
+      : undefined,
     // The staff accounts the setup project logs in with. Set them here, at the top level:
     // a value set on one project or in a group does not change the saved sessions.
     adminAccount: { email: environment.staff.admin, password: required('ADMIN_PASSWORD') },
