@@ -64,6 +64,13 @@ export default defineConfig<FernhillOptions>({
   // On CI each machine writes a blob report, which the report job merges into one HTML report,
   // and the list goes to the job's log. Here, the list and an HTML report.
   reporter: process.env.CI ? [['blob'], ['list']] : [['list'], ['html', { open: 'never' }]],
+  // Playwright Test names a picture after the platform it runs on, not the browser's (Chapter 22).
+  // Every baseline is drawn in Playwright's Linux image, so every machine compares against -linux.
+  expect: {
+    toHaveScreenshot: {
+      pathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-projectName}-linux{ext}',
+    },
+  },
   use: {
     baseURL: environment.baseURL,
     // Every test is recorded; the trace is kept when the test fails, and for its retry.
