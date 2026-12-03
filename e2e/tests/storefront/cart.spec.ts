@@ -108,7 +108,9 @@ test.describe('with a spork and a mug in the cart', () => {
   test('quick changes are saved in one request', async ({ cartPage }) => {
     // The page's timers run on this test's clock, held still: the 3 presses are quick however slow
     // the machine (Firefox in Playwright's image once took over 400 ms between 2 of them), and the
-    // save waits until the test moves the clock past its 400 ms.
+    // save waits until the test moves the clock past its 400 ms (QUANTITY_DEBOUNCE_MS in
+    // app/src/pages/CartPage.tsx). Installed after the fixture's goto(), which is safe here only
+    // because the one timer this test moves starts at the first press.
     await cartPage.clock.install({ time: new Date('2026-11-08T09:00:00Z') });
     await cartPage.clock.pauseAt(new Date('2026-11-08T10:00:00Z'));
     const quantity = cartPage.getByRole('spinbutton', { name: 'Quantity of Folding Spork' });
