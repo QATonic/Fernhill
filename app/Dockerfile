@@ -1,13 +1,13 @@
 # Fernhill as an image (Chapter 22). The first stage builds it with every dependency; the second
 # keeps only what the server runs. A container with no database file starts from the seed.
-FROM node:26-bookworm-slim AS build
+FROM node:26.13.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:26-bookworm-slim
+FROM node:26.13.0-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
