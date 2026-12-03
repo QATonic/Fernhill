@@ -51,6 +51,8 @@ function suiteCopyServer() {
 
 export default defineConfig<FernhillOptions>({
   testDir: './tests',
+  // Every report names the copy of Fernhill it tested (Chapter 23).
+  metadata: { environment: `${environment.name} at ${environment.baseURL}` },
   // Every test may run beside any other, in any worker: each owns the data it changes, and the
   // few that share a view take a lock. No workers setting: 50% of the cores, or --workers.
   fullyParallel: true,
@@ -62,8 +64,11 @@ export default defineConfig<FernhillOptions>({
   retryStrategy: 'isolated',
   failOnFlakyTests: !!process.env.CI,
   // On CI each machine writes a blob report, which the report job merges into one HTML report,
-  // and the list goes to the job's log. Here, the list and an HTML report.
-  reporter: process.env.CI ? [['blob'], ['list']] : [['list'], ['html', { open: 'never' }]],
+  // the list goes to the job's log and a summary to the run's page (Chapter 23); the nightly run
+  // names a history file in FERNHILL_HISTORY. Here, the list, an HTML report and its summary.
+  reporter: process.env.CI
+    ? [['blob'], ['list'], ['./reporters/run-summary.ts', { historyFile: process.env.FERNHILL_HISTORY }]]
+    : [['list'], ['html', { open: 'never' }], ['./reporters/run-summary.ts', { outputFile: 'playwright-report/summary.md' }]],
   // Playwright Test names a picture after the platform it runs on, not the browser's (Chapter 22).
   // Every baseline is drawn in Playwright's Linux image, so every machine compares against -linux.
   expect: {
