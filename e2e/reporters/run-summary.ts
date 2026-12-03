@@ -99,7 +99,7 @@ export default class RunSummary implements Reporter {
     }
     const unclean = [...rows].filter(([, row]) => row.flaky + row.failed > 0);
     return [
-      `**Not clean in the last ${runs.length} runs**`,
+      `**Not clean in the last ${runs.length} run${runs.length === 1 ? '' : 's'}**`,
       '',
       ...(unclean.length
         ? ['| Test | Flaky | Failed | Ran |', '| --- | ---: | ---: | ---: |',
