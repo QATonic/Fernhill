@@ -66,7 +66,7 @@ export const expect = baseExpect.extend({
   // A scan with no violations but the known ones. A known finding names the rule and, when it
   // is one element, axe's selector for that element. A known finding that is no longer found
   // fails too, so that the list stays true once the developers fix it.
-  toHaveNoViolations(results: AxeResults, known: KnownFinding[] = []) {
+  async toHaveNoViolations(results: AxeResults, known: KnownFinding[] = []) {
     const covers = (k: KnownFinding, f: { rule: string; target: string }) =>
       k.rule === f.rule && (k.target === undefined || k.target === f.target);
     // One entry per element: the rule, where it is, what it is and why axe failed it.
@@ -82,6 +82,11 @@ export const expect = baseExpect.extend({
       .filter((k) => !found.some((f) => covers(k, f)))
       .map((k) => `known finding no longer found, remove it: ${k.rule}${k.target ? ` at ${k.target}` : ''} (${k.issue})`);
     const problems = [...unexpected, ...gone];
+    // Every finding axe made, kept beside the test in the report (Chapter 23).
+    await test.info().attach('axe violations', {
+      body: JSON.stringify(results.violations, null, 2),
+      contentType: 'application/json',
+    });
     return {
       name: 'toHaveNoViolations',
       pass: problems.length === 0,
