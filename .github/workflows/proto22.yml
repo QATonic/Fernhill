@@ -216,7 +216,7 @@ jobs:
           sha256sum tests/visual/*-snapshots/*.png
 
   flake:
-    if: github.event_name == 'push'
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     container:
@@ -269,3 +269,37 @@ jobs:
           SPEC
           npx playwright test tests/scratch.spec.ts --project=chromium --project=firefox --workers=2 --reporter=dot > /dev/null 2>&1 || true
           find test-results -type f -path '*scratch*' -exec ls -l {} + | awk '{print $5, $9}'
+
+  keys:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - name: K1 the image's browser, against main's baselines
+        run: |
+          git log --oneline -1
+          docker run -d --rm --init --ipc=host --name browsers -p 127.0.0.1:3333:3333 mcr.microsoft.com/playwright:v1.64.1-noble npx -y playwright@1.64.1 run-server --port 3333 --host 0.0.0.0
+          for i in $(seq 1 90); do docker logs browsers 2>&1 | grep -q Listening && break; sleep 1; done
+          FERNHILL_BROWSERS=ws://127.0.0.1:3333/ npx playwright test tests/visual --project=chromium --project=mobile-chrome --workers=2 --retries=0 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|pixels"
+          ls test-results 2>/dev/null | head -3 || true
+      - name: K2 GitHub's own machine, its own Chromium, against main's baselines
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps chromium > /dev/null
+          npx playwright test tests/visual --project=chromium --project=mobile-chrome --workers=2 --retries=0 --reporter=list 2>&1 | grep -v -i "x-fernhill-test-key\|cookie:" | grep -E "passed|failed|pixels"
