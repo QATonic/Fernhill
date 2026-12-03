@@ -1,4 +1,4 @@
-import type { Locator, Page } from '../fixtures';
+import { test, type Locator, type Page } from '../fixtures';
 
 // The login form at /login, for staff and customers alike.
 export class LoginForm {
@@ -12,10 +12,13 @@ export class LoginForm {
     this.submit = page.getByRole('button', { name: 'Log in' });
   }
 
-  // Fills the form and sends it. What the page shows next is the caller's to check.
+  // Fills the form and sends it, as one step in the report; a failure inside points at the caller.
+  // What the page shows next is the caller's to check.
   async logIn(account: { email: string; password: string }) {
-    await this.email.fill(account.email);
-    await this.password.fill(account.password);
-    await this.submit.click();
+    await test.step(`Log in as ${account.email}`, async () => {
+      await this.email.fill(account.email);
+      await this.password.fill(account.password);
+      await this.submit.click();
+    }, { box: true });
   }
 }
