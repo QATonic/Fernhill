@@ -58,7 +58,8 @@ const inPageLayer = [
 ];
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'playwright-report/**', 'test-results/**', 'blob-report/**'] },
+  // What tsconfig.json leaves out, the lint leaves out: a file outside the project has no types.
+  { ignores: ['node_modules/**', 'recordings/**', 'playwright-report/**', 'test-results/**', 'blob-report/**'] },
 
   // Every file: TypeScript's own rules, a reason on every exception, no promise left floating.
   {
