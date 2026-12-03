@@ -53,6 +53,10 @@ jobs:
         with:
           path: e2e/history
           key: test-history-${{ github.run_id }}
+      # The summary is on the run's page; the log keeps a copy for anyone who reads logs or the API.
+      - name: Print the summary
+        if: ${{ !cancelled() }}
+        run: cat run-summary.md
       - name: Turn the blob report into an HTML report
         if: ${{ !cancelled() }}
         run: npx playwright merge-reports --reporter html ./blob-report
