@@ -11,14 +11,13 @@ test('a guest who opens their orders logs in and comes back to them', { tag: '@s
   await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
 });
 
-test('a customer whose session ends logs in again and comes back', async ({ customerPage, ownCustomer, testControls }) => {
+test('a customer whose session ends logs in again and comes back', async ({ customerPage, ownCustomer, expireSessions }) => {
   await customerPage.goto('/');
   await new Header(customerPage).showNavigation();
   await expect(customerPage.getByRole('link', { name: 'Orders' })).toBeVisible();
 
   // The server ends every session of this customer, as a timeout would.
-  const expired = await testControls.post('/api/test/sessions/expire', { data: { customerId: ownCustomer.id } });
-  expect(expired.status()).toBe(200);
+  await expireSessions(ownCustomer);
 
   // The page still shows the customer as logged in, until its next request.
   await customerPage.getByRole('link', { name: 'Orders' }).click();
