@@ -1,0 +1,51 @@
+# Fernhill's pictures, drawn in Playwright's image (Chapter 22). Started by hand after a change that
+# moves them. It pushes the pictures that changed to a branch of their own; a person opens the pull
+# request and reads every diff before a picture reaches main. Nothing here compares: it draws.
+name: baselines
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: e2e
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # The only job in the repository that writes: it pushes one branch, never main.
+    permissions:
+      contents: write
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001 --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make this run's passwords and test key
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - name: Draw the pictures that changed
+        run: npx playwright test tests/visual/ --project=chromium --project=mobile-chrome --workers=2 --update-snapshots=changed
+      - name: Push them to a branch for review
+        run: |
+          git add tests/visual
+          if git diff --cached --quiet; then
+            echo "No picture changed."
+            exit 0
+          fi
+          git diff --cached --stat
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Pictures drawn in mcr.microsoft.com/playwright:v1.64.1-noble (run ${{ github.run_id }})"
+          git push origin "HEAD:refs/heads/baselines/${{ github.run_id }}"
+          echo "Open a pull request from baselines/${{ github.run_id }} and read every picture's diff."
