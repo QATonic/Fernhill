@@ -1,6 +1,7 @@
 # Playwright in Production: companion project
 
-- `app/` is Fernhill Outfitters, the store the book's tests run against. See `app/README.md`.
+- `app/` is Fernhill Outfitters, the store the book's tests run against. See `app/README.md`. `app/Dockerfile`
+  builds it as an image, the stand-in for staging ("Environments" below).
 - `demos/` holds short scripts that chapters ask you to run but not change. `demos/ch01/` is the first.
 - `.github/workflows/` holds the CI workflows ("Continuous integration" below).
 - `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`, and the suite's flake
@@ -102,9 +103,12 @@ Continuous integration. `.github/workflows/e2e.yml` runs on every pull request a
 check and the `@smoke` tests first, then the 2 Chromium projects in 2 shards, one machine each, then a job that merges
 the shards' blob reports into one HTML report, the artifact `e2e-report-attempt-<n>`, kept 7 days. The quarantine
 runs beside them, never blocks and keeps its own report. `.github/workflows/nightly.yml` runs every project,
-shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. The picture tests
-(`tests/visual/`) are left out on CI with `--test-list-invert ci/without-pictures.txt` until Chapter 22 runs them in
-a container that draws the same on every machine. On CI the staff passwords and the test key are made up for each
+shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. Every job runs in Playwright's
+image, `mcr.microsoft.com/playwright:v1.64.1-noble`, which carries the browsers, their system packages, the fonts
+and Node.js; the tag names the version `e2e/package-lock.json` installs, and the smoke job's first check,
+`node ci/check-image-tags.mjs`, fails when a tag or a `playwright@` version anywhere says otherwise. Change them all
+in one commit. `.github/workflows/baselines.yml`, started by hand, draws the pictures in the same image and pushes the
+ones that changed to a branch of their own for a pull request; it is the only job that writes. On CI the staff passwords and the test key are made up for each
 run and masked in the log: the suite's copy of Fernhill lives only on its CI machine, so what a report holds opens
 nothing once the job ends, and the workflows need no repository secret. Every artifact and log can be read by
 anyone with read access to the repository. Rerunning a failed job without reading it is a retry by hand
@@ -148,25 +152,29 @@ test controls are on or off as the environment says; the logins depend on it, so
 After the run, `e2e/setup/sessions.teardown.ts` logs out of the staff sessions the run saved. Only
 `playwright.config.ts` and `e2e/fixtures/index.ts` read `environments.ts`, and no spec sets `environment`; in `e2e/`,
 `grep -rn "environments'" tests setup components pages data api` and `grep -rnE "use\(\{[^}]*environment" tests` print nothing.
-The book's staging is a stand-in started by hand from `app/`, with `e2e/.env.staging` holding its two passwords:
+The book's staging is a stand-in: Fernhill's image, run with `e2e/.env.staging` holding its two passwords. From
+the repository's root:
 
 ```bash
-npm run build
-( export PORT=3200 PAYMENTS_PORT=3201 PAYMENTS_ORIGIN= DATABASE_FILE=./data/staging.sqlite \
-    SESSION_TTL_MINUTES=30 FERNHILL_TEST_MODE= FERNHILL_TEST_KEY=
-  npx tsx --env-file=../e2e/.env.staging server/seed-cli.ts
-  node --env-file=../e2e/.env.staging dist/server.js )
+docker build -t fernhill app
+docker run -d --name fernhill-staging -p 3200:3200 -p 3201:3201 -e PORT=3200 -e PAYMENTS_PORT=3201 \
+  --env-file e2e/.env.staging fernhill
 ```
 
-Seed it only the first time; then run `FERNHILL_ENV=staging npx playwright test` in `e2e/`.
+The ports inside the container are the ports outside, since Fernhill builds the payment frame's address from them.
+It seeds itself on its first start and keeps its data across `docker restart`; `docker rm -f fernhill-staging`
+removes it with its data. Then run `FERNHILL_ENV=staging npx playwright test` in `e2e/`.
 
 Pictures. A screenshot test in `e2e/tests/visual/` pictures one part of a page that the test controls, found by the
 page layer or by role and name, and compares it with a baseline in the `-snapshots` folder beside its spec, one per
 project. Pictures run in `chromium` and `mobile-chrome` only. A picture holds still by the page's clock, installed
 and paused before `goto()`, and by data the test sets; it shows only seed data and values the test set, since
-baselines are published with the repository. Baselines are made and committed on Linux, in the same commit as the
-change that made them. Update one only after reading its diff in the HTML report, with
-`npx playwright test tests/visual --update-snapshots=changed`, and never in CI.
+baselines are published with the repository. Baselines are drawn in Playwright's image, never by a laptop's own
+browser: by `baselines.yml`, or on your machine through the image's browser. For that, run `npm run browsers` in
+`e2e/` (Docker), and in another shell set `FERNHILL_BROWSERS=ws://127.0.0.1:3333/` before
+`npx playwright test tests/visual`; the config then borrows that browser and lets it reach Fernhill on your
+`localhost`. Update a baseline only after reading its diff in the HTML report, with `--update-snapshots=changed`, in
+the same commit as the change that made it, and never in a run that compares.
 
 Accessibility. A scan is axe through `makeAxeBuilder`, run on a page in a named state: wait for the content the scan
 is for, and open the navigation in the phone layout, before `analyze()`. `expect(results).toHaveNoViolations(known)`
