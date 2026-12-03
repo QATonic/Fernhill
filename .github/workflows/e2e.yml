@@ -40,6 +40,14 @@ jobs:
       - uses: actions/checkout@v7
       # Every image tag names the installed version; it needs only Node.js, so it runs first.
       - run: node ci/check-image-tags.mjs
+      # The workflows themselves, with actionlint at a pinned version and checksum (Chapter 24).
+      - name: Check the workflows
+        working-directory: .
+        run: |
+          curl -sSfLo /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/actionlint.tar.gz" | sha256sum -c
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          /tmp/actionlint
       - name: Make this run's passwords and test key
         run: |
           for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
@@ -51,6 +59,8 @@ jobs:
         working-directory: app
       - run: npm ci
       - run: npm run typecheck
+      # The lint rules (Chapter 24): the decisions a tool can check, in e2e/eslint.config.mjs.
+      - run: npm run lint
       # github puts each failure on the pull request's lines: when smoke fails, the shards never run.
       - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2 --add-reporter=github
       - name: Turn the smoke run's blob report into an HTML report
