@@ -118,8 +118,8 @@ jobs:
           path: e2e/all-blob-reports
           pattern: blob-report-*
           merge-multiple: true
-      # merge.config.ts names the reporters and nothing else, so this job needs no passwords. The
-      # HTML report and its summary.md go into the artifact; the summary also onto the run's page.
+      # merge.config.ts names the reporters and testDir and asks for no passwords. The HTML report
+      # and its summary.md go into the artifact; the summary also onto the run's page.
       - run: npx playwright merge-reports -c merge.config.ts ./all-blob-reports
       - uses: actions/upload-artifact@v7
         with:
