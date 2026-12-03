@@ -87,7 +87,8 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
-      - run: npx playwright test --project=chromium --project=mobile-chrome --shard=${{ matrix.shard }}/2 --workers=2
+      # github adds each failure to the pull request's lines, beside the configured reporters.
+      - run: npx playwright test --project=chromium --project=mobile-chrome --shard=${{ matrix.shard }}/2 --workers=2 --add-reporter=github
       # Each shard's results, traces and screenshots, for the report job. They hold this run's
       # passwords, which no longer open anything, and customers' test data.
       - uses: actions/upload-artifact@v7
@@ -116,7 +117,9 @@ jobs:
           path: e2e/all-blob-reports
           pattern: blob-report-*
           merge-multiple: true
-      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      # merge.config.ts names the reporters and nothing else, so this job needs no passwords. The
+      # HTML report and its summary.md go into the artifact; the summary also onto the run's page.
+      - run: npx playwright merge-reports -c merge.config.ts ./all-blob-reports
       - uses: actions/upload-artifact@v7
         with:
           name: e2e-report-attempt-${{ github.run_attempt }}

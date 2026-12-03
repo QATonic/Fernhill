@@ -38,7 +38,21 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
+      # The last nights' outcomes, which the summary reporter reads and extends (Chapter 23). The
+      # newest entry whose key starts test-history- comes back; a night saves its own.
+      - uses: actions/cache/restore@v5
+        with:
+          path: e2e/history
+          key: test-history-${{ github.run_id }}
+          restore-keys: test-history-
       - run: npx playwright test --project=chromium --project=webkit --project=mobile-chrome --project=mobile-safari --project=firefox --workers=2 --shuffle
+        env:
+          FERNHILL_HISTORY: history/runs.jsonl
+      - uses: actions/cache/save@v5
+        if: ${{ !cancelled() }}
+        with:
+          path: e2e/history
+          key: test-history-${{ github.run_id }}
       - name: Turn the blob report into an HTML report
         if: ${{ !cancelled() }}
         run: npx playwright merge-reports --reporter html ./blob-report
