@@ -6,7 +6,7 @@
 
 ## Context
 
-`fixtures/index.ts` reached 474 lines with 21 fixtures, 2 matchers and 7 helpers: past what one reader holds.
+`fixtures/index.ts` reached 474 lines with 22 fixtures, 2 matchers and 7 helpers: past what one reader holds.
 
 ## Decision
 
@@ -14,8 +14,8 @@
 
 ## Consequences
 
-A new fixture goes in the module of its concern; a new concern gets a module and a line in `index.ts`. Supersedes nothing: 0001 still holds.
+A new fixture goes in the module of its concern; a new concern gets a module and a line in `index.ts`. The lint rejects an import of a module in `fixtures/` from outside it, since such a test lacks the other modules' fixtures. Supersedes nothing: 0001 still holds.
 
 ## Alternatives
 
-One file: every change touches every reader's file; a file per fixture: 21 files for one idea each.
+One file: every change touches every reader's file; a file per fixture: 22 files for one idea each.

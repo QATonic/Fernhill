@@ -110,7 +110,10 @@ export default tseslint.config(
           { name: '@playwright/test', message: 'Import test and expect from fixtures/index.ts (Chapter 8).' },
           { name: '@axe-core/playwright', message: 'Scan with the makeAxeBuilder fixture (Chapter 17).' },
         ],
-        patterns: [{ group: ['**/environments'], message: 'Only the config and the fixtures read environments.ts (Chapter 18).' }],
+        patterns: [
+          { group: ['**/fixtures/*'], message: 'Import from fixtures/index.ts, which joins every fixture (Chapter 24).' },
+          { group: ['**/environments'], message: 'Only the config and the fixtures read environments.ts (Chapter 18).' },
+        ],
       }],
     },
   },
@@ -134,6 +137,7 @@ export default tseslint.config(
           { name: '@axe-core/playwright', message: 'Scan with the makeAxeBuilder fixture (Chapter 17).' },
         ],
         patterns: [
+          { group: ['../fixtures/*'], message: 'Import from ../fixtures, which joins every fixture (Chapter 24).' },
           { group: ['../api', '../api/*'], message: 'The page layer never calls the API (Chapter 12).' },
           { group: ['**/environments'], message: 'Only the config and the fixtures read environments.ts (Chapter 18).' },
         ],
