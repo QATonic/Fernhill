@@ -65,7 +65,8 @@ export const expect = baseExpect.extend({
 
   // A scan with no violations but the known ones. A known finding names the rule and, when it
   // is one element, axe's selector for that element. A known finding that is no longer found
-  // fails too, so that the list stays true once the developers fix it.
+  // fails too, so that the list stays true once the developers fix it. It attaches what axe found,
+  // so it is async: await it, as a web-first assertion is awaited.
   async toHaveNoViolations(results: AxeResults, known: KnownFinding[] = []) {
     const covers = (k: KnownFinding, f: { rule: string; target: string }) =>
       k.rule === f.rule && (k.target === undefined || k.target === f.target);

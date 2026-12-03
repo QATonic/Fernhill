@@ -29,7 +29,7 @@ test('the home page passes the scan', async ({ page, makeAxeBuilder }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await new Header(page).showNavigation();
-  expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
+  await expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
 });
 
 test('search results pass the scan', async ({ page, makeAxeBuilder }) => {
@@ -37,7 +37,7 @@ test('search results pass the scan', async ({ page, makeAxeBuilder }) => {
   await results.open({ q: 'tent' });
   await expect(results.card(tent).root).toBeVisible();
   await new Header(page).showNavigation();
-  expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
+  await expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
 });
 
 test('the filters drawer passes the scan, open', async ({ page, makeAxeBuilder }) => {
@@ -49,14 +49,14 @@ test('the filters drawer passes the scan, open', async ({ page, makeAxeBuilder }
   // The drawer slides in over 250 ms: scan it once it is fully in view. It covers the page,
   // and the navigation stays closed, so no known finding applies.
   await expect(results.filters).toBeInViewport({ ratio: 1 });
-  expect(await makeAxeBuilder().analyze()).toHaveNoViolations();
+  await expect(await makeAxeBuilder().analyze()).toHaveNoViolations();
 });
 
 test('a product page passes the scan', async ({ page, makeAxeBuilder }) => {
   await page.goto('/products/kestrel-stove');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kestrel Stove');
   await new Header(page).showNavigation();
-  expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
+  await expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
 });
 
 test.describe('with a spork in the cart', () => {
@@ -68,7 +68,7 @@ test.describe('with a spork in the cart', () => {
     // The cart has loaded once the total shows.
     await expect(new OrderSummary(cartPage).total).toHaveText('$21.00');
     await new Header(cartPage).showNavigation();
-    expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
+    await expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
   });
 
   test('the order summary reads as a screen reader meets it', async ({ cartPage }) => {
@@ -97,7 +97,7 @@ test('the payment step passes the scan, its frame included', async ({ customerPa
   // The frame has loaded once its first field shows.
   await expect(checkout.paymentFrame.nameOnCard).toBeVisible();
   await new Header(customerPage).showNavigation();
-  expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
+  await expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
 });
 
 test('the first Tab reaches "Skip to main content", and Enter moves focus to the page', async ({ page }) => {

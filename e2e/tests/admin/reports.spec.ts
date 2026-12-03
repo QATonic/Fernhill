@@ -23,7 +23,7 @@ test('the legacy report filters by name and by stock', async ({ adminPage }) => 
 test('the legacy report fails the scan in the known ways only', async ({ adminPage, makeAxeBuilder }) => {
   await adminPage.goto('/admin/reports');
   await expect(adminPage.getByText('Tarn 45 Pack', { exact: true })).toBeVisible();
-  expect(await makeAxeBuilder().analyze()).toHaveNoViolations([
+  await expect(await makeAxeBuilder().analyze()).toHaveNoViolations([
     { rule: 'color-contrast', issue: 'Fernhill: the report text is too light to read' },
     { rule: 'image-alt', target: 'img', issue: 'Fernhill: the stock chart has no text alternative' },
     { rule: 'label', issue: 'Fernhill: give "Max stock" a label' },
