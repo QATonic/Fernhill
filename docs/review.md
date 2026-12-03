@@ -11,6 +11,7 @@ What a reviewer checks in a change to the suite that the lint cannot (Chapter 24
 - [ ] Every check is written in the test, not in the page layer or a helper (0003).
 - [ ] The test makes the data it changes, through a fixture (0004), and asks for one page
       fixture: `page`, `adminPage`, `supportPage`, `customerPage` or `cartPage` (0002).
+- [ ] No page is made in `beforeAll`: each test gets its own page from a fixture (0001).
 - [ ] A wait starts before the action that causes what it waits for (0006).
 - [ ] A test that reads or counts a listing every test can change takes the `catalog` lock (0011).
 - [ ] A skip says why; the lint checks that a condition decides it.
@@ -18,6 +19,7 @@ What a reviewer checks in a change to the suite that the lint cannot (Chapter 24
 ## Fixtures
 
 - [ ] Teardown sits beside its setup, after `use()`, and runs when the test failed (0004).
+- [ ] A teardown that deletes a record treats a 404 as already deleted (0004).
 - [ ] Worker scope only for what no test can change: the environment and the test controls (0001).
 - [ ] A fixture that hands out a staff session never logs in, out or signs up through it (0002).
 - [ ] A dialog handler, a route or a clock a fixture installs is the fixture's to remove (0006).
