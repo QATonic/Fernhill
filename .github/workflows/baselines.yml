@@ -1,6 +1,7 @@
-# Fernhill's pictures, drawn in Playwright's image (Chapter 22). Started by hand after a change that
-# moves them. It pushes the pictures that changed to a branch of their own; a person opens the pull
-# request and reads every diff before a picture reaches main. Nothing here compares: it draws.
+# Fernhill's pictures, drawn in Playwright's image (Chapter 22). Started by hand, from the branch whose
+# change moves them. The first job compares, keeps the report with every diff, then draws; it can
+# only read the repository. The second pushes the pictures that changed to a branch of their own,
+# and a person reads the report before a pull request takes them anywhere.
 name: baselines
 
 on:
@@ -17,14 +18,14 @@ jobs:
   draw:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # The only job in the repository that writes: it pushes one branch, never main.
-    permissions:
-      contents: write
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node ci/check-image-tags.mjs
       - name: Make this run's passwords and test key
         run: |
           for name in ADMIN_PASSWORD SUPPORT_PASSWORD FERNHILL_TEST_KEY; do
@@ -35,9 +36,40 @@ jobs:
       - run: npm ci
         working-directory: app
       - run: npm ci
+      # The committed pictures against this image's, writing nothing: the report's diffs are what
+      # the reviewer reads. A difference fails this step and not the job.
+      - name: Compare
+        continue-on-error: true
+        run: npx playwright test tests/visual/ --project=chromium --project=mobile-chrome --workers=2 --update-snapshots=none --reporter=html
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: baselines-report-${{ github.run_id }}
+          path: e2e/playwright-report/
+          retention-days: 7
       - name: Draw the pictures that changed
         run: npx playwright test tests/visual/ --project=chromium --project=mobile-chrome --workers=2 --update-snapshots=changed
-      - name: Push them to a branch for review
+      - uses: actions/upload-artifact@v7
+        with:
+          name: baselines-${{ github.run_id }}
+          path: e2e/tests/visual/
+          retention-days: 7
+
+  # The only job that writes. It installs and runs nothing from the repository: it takes the
+  # pictures from the draw job and pushes them to baselines/<run id>, never to the branch it ran on.
+  push:
+    needs: draw
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: baselines-${{ github.run_id }}
+          path: e2e/tests/visual/
+      - name: Push the pictures that changed to a branch for review
         run: |
           git add tests/visual
           if git diff --cached --quiet; then
@@ -48,4 +80,4 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Pictures drawn in mcr.microsoft.com/playwright:v1.64.1-noble (run ${{ github.run_id }})"
           git push origin "HEAD:refs/heads/baselines/${{ github.run_id }}"
-          echo "Open a pull request from baselines/${{ github.run_id }} and read every picture's diff."
+          echo "Read the report baselines-report-${{ github.run_id }}, then open a pull request from baselines/${{ github.run_id }}."
