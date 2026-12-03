@@ -1,6 +1,7 @@
 // A short summary of a run, for people who will not open the HTML report (Chapter 23): the counts,
 // every test that failed or needed a retry, the slowest tests and, with a history file, the tests
-// that were not clean in the last runs. On GitHub it goes to the run's summary page as well.
+// that were not clean in the last runs. On GitHub it goes to the run's summary page as well, unless
+// the run is one shard of several.
 // It prints titles and places only, never an error message: an error can quote what a test typed.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -50,25 +51,39 @@ export default class RunSummary implements Reporter {
       if (list.length) lines.push(`**${heading}**`, '', ...list, '');
     }
     const slowest = [...this.time].sort((a, b) => b[1] - a[1]).slice(0, this.options.slowest ?? 5);
-    lines.push('**Slowest**', '', '| Test | Time |', '| --- | ---: |');
-    lines.push(...slowest.map(([t, ms]) => `| ${name(t)} | ${(ms / 1000).toFixed(1)} s |`), '');
+    if (slowest.length) {
+      lines.push('**Slowest**', '', '| Test | Time |', '| --- | ---: |');
+      lines.push(...slowest.map(([t, ms]) => `| ${name(t)} | ${(ms / 1000).toFixed(1)} s |`), '');
+    }
     if (this.options.historyFile) lines.push(...this.history(tests, this.options.historyFile));
 
     const text = lines.join('\n') + '\n';
     const file = path.resolve(this.options.outputFile ?? 'run-summary.md');
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, text);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+    // A shard's summary stays in its file: the merge puts the whole run on the page.
+    if (process.env.GITHUB_STEP_SUMMARY && !this.config.shard) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   }
 
   // Adds this run's outcomes to the history file, keeps the last runs and lists every test that
   // failed or needed a retry in any of them.
   private history(tests: TestCase[], historyFile: string) {
     const file = path.resolve(historyFile);
-    const old: Run[] = existsSync(file)
-      ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
-      : [];
-    const outcomes = Object.fromEntries(tests.filter((t) => t.results.length).map((t) => [name(t), t.outcome()]));
+    // A line that does not parse is dropped, so one bad write cannot stop every later run.
+    const old: Run[] = (existsSync(file) ? readFileSync(file, 'utf8').split('\n') : []).flatMap((line) => {
+      try {
+        return line ? [JSON.parse(line)] : [];
+      } catch {
+        return [];
+      }
+    });
+    // A test repeated in one run (--repeat-each) keeps its worst outcome.
+    const rank = ['skipped', 'expected', 'flaky', 'unexpected'];
+    const outcomes: Record<string, string> = {};
+    for (const t of tests.filter((t) => t.results.length)) {
+      const before = outcomes[name(t)];
+      if (!before || rank.indexOf(t.outcome()) > rank.indexOf(before)) outcomes[name(t)] = t.outcome();
+    }
     const commit = process.env.GITHUB_SHA?.slice(0, 7) ?? 'local';
     const runs = [...old, { date: new Date().toISOString(), commit, outcomes }].slice(-(this.options.historyRuns ?? 14));
     mkdirSync(path.dirname(file), { recursive: true });
@@ -77,7 +92,7 @@ export default class RunSummary implements Reporter {
     const rows = new Map<string, { flaky: number; failed: number; ran: number }>();
     for (const [test, outcome] of runs.flatMap((run) => Object.entries(run.outcomes))) {
       const row = rows.get(test) ?? { flaky: 0, failed: 0, ran: 0 };
-      row.ran++;
+      if (outcome !== 'skipped') row.ran++;
       if (outcome === 'flaky') row.flaky++;
       if (outcome === 'unexpected') row.failed++;
       rows.set(test, row);

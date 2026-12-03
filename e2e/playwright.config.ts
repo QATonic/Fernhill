@@ -65,7 +65,8 @@ export default defineConfig<FernhillOptions>({
   failOnFlakyTests: !!process.env.CI,
   // On CI each machine writes a blob report, which the report job merges into one HTML report,
   // the list goes to the job's log and a summary to the run's page (Chapter 23); the nightly run
-  // names a history file in FERNHILL_HISTORY. Here, the list, an HTML report and its summary.
+  // names a history file in FERNHILL_HISTORY. Here, the list, an HTML report and its summary, after
+  // html, which empties playwright-report/ when it writes.
   reporter: process.env.CI
     ? [['blob'], ['list'], ['./reporters/run-summary.ts', { historyFile: process.env.FERNHILL_HISTORY }]]
     : [['list'], ['html', { open: 'never' }], ['./reporters/run-summary.ts', { outputFile: 'playwright-report/summary.md' }]],
