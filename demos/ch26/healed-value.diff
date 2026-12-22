@@ -1,0 +1,13 @@
+diff --git a/e2e/tests/storefront/cart.spec.ts b/e2e/tests/storefront/cart.spec.ts
+index f81d6bb..d6dd7dc 100644
+--- a/e2e/tests/storefront/cart.spec.ts
++++ b/e2e/tests/storefront/cart.spec.ts
+@@ -14,7 +14,7 @@ test('cart total follows a quantity change', { tag: '@smoke' }, async ({ page })
+   await page.getByLabel('Quantity of Folding Spork').fill('4');
+ 
+   // 4 sporks at $12.00, plus $9.00 shipping.
+-  await expect(new OrderSummary(page).total).toHaveText('$57.00');
++  await expect(new OrderSummary(page).total).toHaveText('$48.00');
+ });
+ 
+ test('an order of $150.00 or more ships free', async ({ page, makeProduct }) => {

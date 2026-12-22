@@ -19,6 +19,16 @@ node_modules/
 # Raw codegen recordings and HAR files recorded to see what a server sends, kept out of the suite
 /recordings/
 
+# What Playwright's init-agents writes, generated again at each update, and what its server saves
+# (Chapter 26). The suite's own rules for agents are in AGENTS.md.
+/.claude/
+/.codex/
+/.opencode/
+/.github/
+/.vscode/
+/.mcp.json
+/.playwright-mcp/
+
 # Saved login sessions, from Chapter 9
 /.auth/
 

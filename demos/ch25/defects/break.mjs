@@ -12,6 +12,9 @@ const defects = {
   'quantity-not-saved': ['src/pages/CartPage.tsx', 'await setQuantity(line.id, quantity);', 'await Promise.resolve(setQuantity);'],
   'clear-without-asking': ['src/pages/CartPage.tsx', "if (!window.confirm('Remove everything from your cart?')) return;", ''],
   'retry-does-nothing': ['src/pages/Search.tsx', 'setAttempt((a) => a + 1)', 'setAttempt((a) => a)'],
+  // Chapter 26's two.
+  'cart-lost-at-login': ['server/routes/auth.ts', 'if (guestSessionId) mergeCarts', "if (guestSessionId === 'never') mergeCarts"],
+  'shipping-forgotten': ['server/store.ts', '? 0 : FLAT_SHIPPING', '? 0 : FLAT_SHIPPING * 0'],
 };
 
 const [file, from, to] = defects[process.argv[2]] ?? [];

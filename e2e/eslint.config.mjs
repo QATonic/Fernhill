@@ -8,8 +8,8 @@ import playwright from 'eslint-plugin-playwright';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import importX from 'eslint-plugin-import-x';
 
-const tests = ['tests/**/*.ts'];
-const specs = ['tests/**/*.ts', 'setup/**/*.ts'];
+const tests = ['tests/**/*.ts', 'seed/**/*.ts'];
+const specs = ['tests/**/*.ts', 'seed/**/*.ts', 'setup/**/*.ts'];
 const pageLayer = ['components/**/*.ts', 'pages/**/*.ts'];
 
 // A call to name: `name(` or `x.name(`.
@@ -86,7 +86,7 @@ export default defineConfig(
     rules: {
       ...playwright.configs['flat/recommended'].rules,
       'playwright/missing-playwright-await': ['error', { customMatchers: ['toHaveNoViolations', 'toAddUp'] }],
-      'playwright/no-skipped-test': ['error', { allowConditional: true }],
+      'playwright/no-skipped-test': ['error', { allowConditional: true, disallowFixme: true }],
       'playwright/no-page-pause': 'error',
       'playwright/no-wait-for-timeout': 'error',
       'playwright/no-force-option': 'error',

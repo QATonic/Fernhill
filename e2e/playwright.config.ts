@@ -151,6 +151,9 @@ export default defineConfig<FernhillOptions>({
       dependencies: ['setup'],
       default: false,
     },
+    // Where Playwright's test agents start (Chapter 26, AGENTS.md): one test that opens the store
+    // with the suite's fixtures. Runs only when chosen.
+    { name: 'seed', testDir: './seed', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'], default: false },
   ],
   // Only the suite's own copy is built and started here. Any other copy is already running,
   // and the target check asks whether it answers.

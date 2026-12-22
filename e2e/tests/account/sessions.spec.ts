@@ -20,6 +20,22 @@ test('a wrong password is refused, and the guest stays logged out', async ({ pag
   await expect(page).toHaveURL('/login');
 });
 
+// Assembled from the log of Playwright's test generator, then corrected (demos/ch26).
+test("a guest's cart comes along when they log in", async ({ page, ownCustomer }) => {
+  await page.goto('/products/folding-spork');
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  const header = new Header(page);
+  await header.showNavigation();
+  await expect(header.cartLink(1)).toBeVisible();
+
+  await page.goto('/login');
+  await new LoginForm(page).logIn(ownCustomer);
+  await expect(page).toHaveURL('/account/orders');
+
+  await page.goto('/cart');
+  await expect(page.getByLabel('Quantity of Folding Spork')).toHaveValue('1');
+});
+
 test('a customer whose session ends logs in again and comes back', async ({ customerPage, ownCustomer, expireSessions }) => {
   await customerPage.goto('/');
   await new Header(customerPage).showNavigation();

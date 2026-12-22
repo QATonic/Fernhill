@@ -61,6 +61,13 @@ jobs:
       - run: npm run typecheck
       # The lint rules (Chapter 24): the decisions a tool can check, in e2e/eslint.config.mjs.
       - run: npm run lint
+      # Every check a pull request changes or removes, on the run's summary page for the reviewer
+      # (Chapter 26). It never fails the run.
+      - name: List the checks this pull request changes
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
+          node ci/list-changed-checks.mjs FETCH_HEAD
       # github puts each failure on the pull request's lines: when smoke fails, the shards never run.
       - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2 --add-reporter=github
       - name: Turn the smoke run's blob report into an HTML report

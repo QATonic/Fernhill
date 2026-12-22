@@ -7,3 +7,5 @@
 /e2e/eslint.config.mjs          @QATonic
 /e2e/eslint-suppressions.json   @QATonic
 /e2e/package.json               @QATonic
+/e2e/AGENTS.md                  @QATonic
+/e2e/ci/                        @QATonic

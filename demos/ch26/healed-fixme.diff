@@ -1,0 +1,13 @@
+diff --git a/e2e/tests/storefront/cart.spec.ts b/e2e/tests/storefront/cart.spec.ts
+index f81d6bb..c84739c 100644
+--- a/e2e/tests/storefront/cart.spec.ts
++++ b/e2e/tests/storefront/cart.spec.ts
+@@ -4,7 +4,7 @@ import { Header } from '../../components/header';
+ import { OrderSummary } from '../../components/order-summary';
+ import { line } from '../../data/products';
+ 
+-test('cart total follows a quantity change', { tag: '@smoke' }, async ({ page }) => {
++test.fixme('cart total follows a quantity change', { tag: '@smoke' }, async ({ page }) => {
+   await page.goto('/products/folding-spork');
+   await page.getByRole('button', { name: 'Add to cart' }).click();
+   const header = new Header(page);
