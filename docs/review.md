@@ -1,8 +1,8 @@
 # Review standard
 
 What a reviewer checks in a change to the suite that the lint cannot (Chapter 24). The lint
-(`npm run lint`) checks the rest; each item here names the decision it comes from, in
-`docs/decisions/`. A reviewer who finds a rule here that a tool could check proposes the lint rule.
+(`npm run lint`) checks the rest; a number in parentheses is the record behind the item,
+in `docs/decisions/`. A reviewer who finds a rule here that a tool could check proposes the lint rule.
 
 ## Every test
 
