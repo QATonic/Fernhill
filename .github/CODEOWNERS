@@ -1,0 +1,9 @@
+# Who approves a change to the suite's rules (Chapter 24). GitHub reads this file from the branch a
+# pull request merges into, so a pull request cannot change its own reviewer. It binds only when the
+# ruleset on main requires review from code owners.
+/.github/                       @QATonic
+/docs/decisions/                @QATonic
+/docs/review.md                 @QATonic
+/e2e/eslint.config.mjs          @QATonic
+/e2e/eslint-suppressions.json   @QATonic
+/e2e/package.json               @QATonic

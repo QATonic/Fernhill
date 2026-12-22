@@ -3,7 +3,8 @@
 Each file records one decision about the suite: what was decided, why, what it costs and where the
 book makes it. A decision changes by a new record that supersedes the old one, never by editing it:
 the old record's status becomes "Superseded by NNNN". Start a record from `template.md` and number it
-after the last one. Records 0001 to 0015 were written in Chapter 24 for decisions made earlier.
+after the last one. Records 0001 to 0015 were written in Chapter 24 for decisions made earlier: their date
+is the decision's, and "Recorded" is when the record was written.
 
 | Record | Decision | Chapter | Status |
 | --- | --- | --- | --- |

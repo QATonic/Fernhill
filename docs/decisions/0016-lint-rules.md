@@ -14,7 +14,7 @@ Rules kept in README paragraphs and `grep` checks miss cases and are not run; ru
 
 ## Consequences
 
-`npm run lint` in smoke, before any test. Changing a rule starts with a new record.
+`npm run lint` in smoke, before any test. Changing a rule starts with a new record. `.github/CODEOWNERS` names who approves a change to the rules, the records, the review standard or the gate, so the change that breaks a rule cannot remove it unseen; the ruleset on `main` makes that approval required.
 
 ## Alternatives
 

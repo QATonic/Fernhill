@@ -2,6 +2,7 @@
 // typescript-eslint reads the files with TypeScript 6, installed as "typescript"; the type check
 // runs TypeScript 7, installed as "@typescript/native" (TypeScript's own side-by-side setup).
 import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import playwright from 'eslint-plugin-playwright';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
@@ -57,7 +58,7 @@ const inPageLayer = [
     message: 'Routes and waits live in tests and fixtures (Chapter 13).' },
 ];
 
-export default tseslint.config(
+export default defineConfig(
   // What tsconfig.json leaves out, the lint leaves out: a file outside the project has no types.
   { ignores: ['node_modules/**', 'recordings/**', 'playwright-report/**', 'test-results/**', 'blob-report/**'] },
 

@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-09
 - Chapter: 17
+- Recorded: 2026-12-04, in Chapter 24
 
 ## Context
 
