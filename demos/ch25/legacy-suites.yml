@@ -1,0 +1,35 @@
+# An example, not a workflow of this repository: copy it to .github/workflows/ while both suites exist,
+# and delete it with the last legacy test (Chapter 25).
+name: legacy-suites
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  legacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SESSION_TTL_MINUTES: 30
+      PAYMENTS_ORIGIN: ''
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.0
+      - name: Make this run's passwords
+        run: |
+          for name in ADMIN_PASSWORD SUPPORT_PASSWORD; do
+            value=$(openssl rand -hex 24); echo "::add-mask::$value"; echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: Build and start Fernhill
+        working-directory: app
+        run: |
+          npm ci && npm run build && npm run seed
+          nohup npm start > /tmp/fernhill.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf localhost:3000/api/health; do sleep 1; done'
+      - run: npm ci && npm test
+        working-directory: demos/ch25/selenium
+      - run: npm ci && npm test
+        if: ${{ !cancelled() }}
+        working-directory: demos/ch25/cypress
