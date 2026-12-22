@@ -1,0 +1,40 @@
+# Chapter 25: two suites to migrate
+
+A Selenium suite and a Cypress suite for Fernhill, written for this chapter the way many suites are:
+sleeps, stored elements, a shared browser and checks that check less than they say. Neither is a
+model of how to use its tool.
+
+| Test | Its claim | Fate | In the suite |
+| --- | --- | --- | --- |
+| TC-01 | The home page opens | Drop | `home.spec.ts`, "home page shows the store tagline" |
+| TC-02 | Search returns what was asked for | Fix the claim | `search.spec.ts`, "search from the header lists matching products" |
+| TC-03 | Results can be sorted by price | New | `search.spec.ts`, "results can be sorted by price, lowest first" |
+| TC-04 | A product can be added to the cart | Covered | `cart.spec.ts`, "cart total follows a quantity change" |
+| TC-05 | The total follows the quantity | Covered | `cart.spec.ts`, "cart total follows a quantity change" |
+| TC-06 | A wrong password is refused | New | `sessions.spec.ts`, "a wrong password is refused, and the guest stays logged out" |
+| CY-01 | The total follows the quantity | Covered | `cart.spec.ts`, "cart total follows a quantity change" |
+| CY-02 | A failed search can be tried again | Covered | `search.spec.ts`, "a search that fails can be tried again" |
+| CY-03 | An email can have one account | New | `signup.spec.ts`, "an email that has an account cannot sign up again" |
+| CY-04 | Clearing the cart asks first | Fix the claim | `cart.spec.ts`, "clearing the cart asks first, then empties it" |
+
+Both need Fernhill running on port 3000. In `app/`, with its `.env` in place (Chapter 1):
+
+```bash
+npm run build && npm run seed && npm start
+```
+
+Then, in another terminal, in `demos/ch25/selenium/` (needs Chrome) or `demos/ch25/cypress/`:
+
+```bash
+npm ci
+npm test
+```
+
+To break one thing in Fernhill, from the repository's root, then build and start it again:
+
+```bash
+node demos/ch25/defects/break.mjs search-ignored
+git checkout app
+```
+
+The second line undoes it. Run without a name, the script lists the 7 defects.

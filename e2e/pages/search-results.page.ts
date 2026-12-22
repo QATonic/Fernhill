@@ -6,6 +6,7 @@ import { inPhoneLayout } from '../components/layout';
 export class SearchResults {
   readonly heading: Locator;
   readonly summary: Locator;
+  readonly sort: Locator;
   readonly filters: Locator;
   readonly category: Locator;
   readonly minimumPrice: Locator;
@@ -17,6 +18,7 @@ export class SearchResults {
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { level: 1 });
     this.summary = page.getByTestId('result-summary');
+    this.sort = page.getByRole('combobox', { name: 'Sort by' });
     this.filters = page.getByRole('form', { name: 'Filters' });
     this.category = this.filters.getByRole('combobox', { name: 'Category' });
     this.minimumPrice = this.filters.getByLabel('Minimum price ($)');

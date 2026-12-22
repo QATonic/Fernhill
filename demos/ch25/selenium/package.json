@@ -1,0 +1,9 @@
+{
+  "name": "fernhill-legacy-selenium",
+  "private": true,
+  "description": "A small Selenium suite for Fernhill, written the way many are. Chapter 25 migrates it.",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test --test-concurrency=1 --test-reporter=spec tests/shop.test.ts" },
+  "devDependencies": { "selenium-webdriver": "4.55.0" }
+}

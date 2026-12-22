@@ -101,3 +101,16 @@ test('a pack can be added from the filtered results in the phone layout', async 
   await header.showNavigation();
   await expect(header.cartLink(1)).toBeVisible();
 });
+
+// Migrated from the Selenium suite's TC-03. Two seeded products share the word, and the featured
+// order shows the tent first, so only sorting puts the footprint first.
+test('results can be sorted by price, lowest first', async ({ page }) => {
+  const results = new SearchResults(page);
+  await results.open({ q: 'ridgeline' });
+  const names = page.getByTestId('product-card').getByRole('heading');
+  await expect(names).toHaveText(['Ridgeline 2 Tent', 'Ridgeline 2 Tent Footprint']);
+
+  await results.sort.selectOption('Price: low to high');
+
+  await expect(names).toHaveText(['Ridgeline 2 Tent Footprint', 'Ridgeline 2 Tent']);
+});

@@ -11,6 +11,15 @@ test('a guest who opens their orders logs in and comes back to them', { tag: '@s
   await expect(page.getByRole('heading', { name: 'Your orders' })).toBeVisible();
 });
 
+// Migrated from the Selenium suite's TC-06.
+test('a wrong password is refused, and the guest stays logged out', async ({ page, ownCustomer }) => {
+  await page.goto('/login');
+  await new LoginForm(page).logIn({ email: ownCustomer.email, password: 'not-the-password' });
+
+  await expect(page.getByRole('alert')).toHaveText('Email or password is incorrect.');
+  await expect(page).toHaveURL('/login');
+});
+
 test('a customer whose session ends logs in again and comes back', async ({ customerPage, ownCustomer, expireSessions }) => {
   await customerPage.goto('/');
   await new Header(customerPage).showNavigation();

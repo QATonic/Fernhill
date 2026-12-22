@@ -3,7 +3,8 @@
 - `app/` is Fernhill Outfitters, the store the book's tests run against. See `app/README.md`. `app/Dockerfile`
   builds it as an image, the stand-in for staging ("Environments" below).
 - `demos/` holds short scripts that chapters ask you to run but not change. `demos/ch01/` is the first. `demos/ch24/` holds
-  files that break the lint rules on purpose.
+  files that break the lint rules on purpose. `demos/ch25/`
+  holds a Selenium and a Cypress suite to migrate.
 - `.github/workflows/` holds the CI workflows ("Continuous integration" below).
 - `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`, and the suite's flake
   policy, `docs/flake-policy.md`.
