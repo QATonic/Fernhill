@@ -38,7 +38,7 @@ git checkout app
 ```
 
 The second line undoes it, and throws away every other change in `app/`, so the script stops when there
-are any. Run without a name, it lists the 10 defects: these 8, and 2 that Chapter 26 uses. Each breaks what Fernhill does, not only what it says.
+are any. Run without a name, it lists the 11 defects: these 8, 2 that Chapter 26 uses and 1 that Chapter 27 uses. Each breaks what Fernhill does, not only what it says.
 
 CY-03 is flaky: it failed 9 times in 25 runs with nothing broken. Read why it failed before you count it.
 

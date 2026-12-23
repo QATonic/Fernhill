@@ -1,0 +1,169 @@
+diff --git a/.github/workflows/baselines.yml b/.github/workflows/baselines.yml
+index 38c3dac..cd5ac32 100644
+--- a/.github/workflows/baselines.yml
++++ b/.github/workflows/baselines.yml
+@@ -19,7 +19,7 @@ jobs:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 20
+     container:
+-      image: mcr.microsoft.com/playwright:v1.64.1-noble
++      image: mcr.microsoft.com/playwright:v1.66.1-noble
+       options: --user 1001 --ipc=host
+     steps:
+       - uses: actions/checkout@v7
+@@ -80,6 +80,6 @@ jobs:
+           fi
+           git diff --cached --stat
+           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+-            commit -m "Pictures drawn in mcr.microsoft.com/playwright:v1.64.1-noble (run ${{ github.run_id }})"
++            commit -m "Pictures drawn in mcr.microsoft.com/playwright:v1.66.1-noble (run ${{ github.run_id }})"
+           git push origin "HEAD:refs/heads/baselines/${{ github.run_id }}"
+           echo "Read the report baselines-report-${{ github.run_id }}, then open a pull request from baselines/${{ github.run_id }}."
+diff --git a/.github/workflows/e2e.yml b/.github/workflows/e2e.yml
+index c519dbe..0286561 100644
+--- a/.github/workflows/e2e.yml
++++ b/.github/workflows/e2e.yml
+@@ -34,7 +34,7 @@ jobs:
+     # Playwright's image: its browsers, their system packages, its fonts and Node.js, all of one
+     # version (Chapter 22). The tag names the version e2e/package-lock.json installs.
+     container:
+-      image: mcr.microsoft.com/playwright:v1.64.1-noble
++      image: mcr.microsoft.com/playwright:v1.66.1-noble
+       options: --user 1001 --ipc=host
+     steps:
+       # 2 commits: a pull request's merge, and the main it was merged with, for the list of
+@@ -90,7 +90,7 @@ jobs:
+     timeout-minutes: 30
+     # The same image as smoke.
+     container:
+-      image: mcr.microsoft.com/playwright:v1.64.1-noble
++      image: mcr.microsoft.com/playwright:v1.66.1-noble
+       options: --user 1001 --ipc=host
+     strategy:
+       fail-fast: false
+@@ -128,7 +128,7 @@ jobs:
+     timeout-minutes: 10
+     # The same image as smoke.
+     container:
+-      image: mcr.microsoft.com/playwright:v1.64.1-noble
++      image: mcr.microsoft.com/playwright:v1.66.1-noble
+       options: --user 1001 --ipc=host
+     steps:
+       - uses: actions/checkout@v7
+@@ -154,7 +154,7 @@ jobs:
+     timeout-minutes: 15
+     # The same image as smoke.
+     container:
+-      image: mcr.microsoft.com/playwright:v1.64.1-noble
++      image: mcr.microsoft.com/playwright:v1.66.1-noble
+       options: --user 1001 --ipc=host
+     continue-on-error: true
+     env:
+diff --git a/.github/workflows/nightly.yml b/.github/workflows/nightly.yml
+index 2b5a91d..9dd6aa9 100644
+--- a/.github/workflows/nightly.yml
++++ b/.github/workflows/nightly.yml
+@@ -30,7 +30,7 @@ jobs:
+     # Playwright's image: its browsers, their system packages, its fonts and Node.js, all of one
+     # version (Chapter 22). The tag names the version e2e/package-lock.json installs.
+     container:
+-      image: mcr.microsoft.com/playwright:v1.64.1-noble
++      image: mcr.microsoft.com/playwright:v1.66.1-noble
+       options: --user 1001 --ipc=host
+     steps:
+       - uses: actions/checkout@v7
+diff --git a/README.md b/README.md
+index d1839b3..a85e830 100644
+--- a/README.md
++++ b/README.md
+@@ -116,7 +116,7 @@ check, actionlint, the type check, the lint and the `@smoke` tests first, then t
+ the shards' blob reports into one HTML report, the artifact `e2e-report-attempt-<n>`, kept 7 days. The quarantine
+ runs beside them, never blocks and keeps its own report. `.github/workflows/nightly.yml` runs every project,
+ shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. Every job runs in Playwright's
+-image, `mcr.microsoft.com/playwright:v1.64.1-noble`, which carries the browsers, their system packages, the fonts
++image, `mcr.microsoft.com/playwright:v1.66.1-noble`, which carries the browsers, their system packages, the fonts
+ and Node.js; the tag names the version `e2e/package-lock.json` installs. The smoke job's first step,
+ `node ci/check-image-tags.mjs`, reads the workflows, `e2e/package.json`, this README and every Dockerfile, and fails
+ on any Playwright image that is not `:v<that version>-noble` (a digest may follow it) and on any `playwright@` of
+diff --git a/e2e/package-lock.json b/e2e/package-lock.json
+index 29abe2d..0813d00 100644
+--- a/e2e/package-lock.json
++++ b/e2e/package-lock.json
+@@ -10,7 +10,7 @@
+         "@axe-core/playwright": "4.14.0",
+         "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+         "@eslint/js": "10.0.1",
+-        "@playwright/test": "1.64.1",
++        "@playwright/test": "1.66.1",
+         "@types/node": "^24.19.2",
+         "@typescript/native": "npm:typescript@7.0.2",
+         "axe-core": "4.14.0",
+@@ -310,13 +310,13 @@
+       "license": "MIT"
+     },
+     "node_modules/@playwright/test": {
+-      "version": "1.64.1",
+-      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.64.1.tgz",
+-      "integrity": "sha512-IaYGml/nSOiZWROfPtuIL7neuu9qDOZ3TNvNljUIrhDMxiGTgPjzj/g9p9RxpS2tSepPDRY+UwAaEeiKtUvIAg==",
++      "version": "1.66.1",
++      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.66.1.tgz",
++      "integrity": "sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "dependencies": {
+-        "playwright": "1.64.1"
++        "playwright": "1.66.1"
+       },
+       "bin": {
+         "playwright": "cli.js"
+@@ -2577,13 +2577,13 @@
+       }
+     },
+     "node_modules/playwright": {
+-      "version": "1.64.1",
+-      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.64.1.tgz",
+-      "integrity": "sha512-HCrVhHr5QQuwYoswEUGTb7gGp522yflbv/ST8nF4sFWGuLjQCt17Q/EubpGGSNKYn1tsTCPZxqHhHCfVURu7UA==",
++      "version": "1.66.1",
++      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.66.1.tgz",
++      "integrity": "sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "dependencies": {
+-        "playwright-core": "1.64.1"
++        "playwright-core": "1.66.1"
+       },
+       "bin": {
+         "playwright": "cli.js"
+@@ -2593,9 +2593,9 @@
+       }
+     },
+     "node_modules/playwright-core": {
+-      "version": "1.64.1",
+-      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.64.1.tgz",
+-      "integrity": "sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==",
++      "version": "1.66.1",
++      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.1.tgz",
++      "integrity": "sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "bin": {
+diff --git a/e2e/package.json b/e2e/package.json
+index e86cc43..768c5a2 100644
+--- a/e2e/package.json
++++ b/e2e/package.json
+@@ -12,13 +12,13 @@
+     "report": "playwright show-report",
+     "typecheck": "tsc",
+     "lint": "eslint . --max-warnings=0",
+-    "browsers": "docker run --rm --init --ipc=host -p 127.0.0.1:3333:3333 mcr.microsoft.com/playwright:v1.64.1-noble npx -y playwright@1.64.1 run-server --port 3333 --host 0.0.0.0"
++    "browsers": "docker run --rm --init --ipc=host -p 127.0.0.1:3333:3333 mcr.microsoft.com/playwright:v1.66.1-noble npx -y playwright@1.66.1 run-server --port 3333 --host 0.0.0.0"
+   },
+   "devDependencies": {
+     "@axe-core/playwright": "4.14.0",
+     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+     "@eslint/js": "10.0.1",
+-    "@playwright/test": "1.64.1",
++    "@playwright/test": "1.66.1",
+     "@types/node": "^24.19.2",
+     "@typescript/native": "npm:typescript@7.0.2",
+     "axe-core": "4.14.0",

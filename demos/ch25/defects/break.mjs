@@ -15,6 +15,8 @@ const defects = {
   // Chapter 26's two.
   'cart-lost-at-login': ['server/routes/auth.ts', 'if (guestSessionId) mergeCarts', "if (guestSessionId === 'never') mergeCarts"],
   'shipping-forgotten': ['server/store.ts', '? 0 : FLAT_SHIPPING', '? 0 : FLAT_SHIPPING * 0'],
+  // Chapter 27's one.
+  'summary-stays-busy': ['src/pages/CartPage.tsx', 'aria-busy={busy}', 'aria-busy={true}'],
 };
 
 const [file, from, to] = defects[process.argv[2]] ?? [];

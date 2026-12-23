@@ -6,9 +6,11 @@
   files that break the lint rules on purpose. `demos/ch25/`
   holds a Selenium and a Cypress suite to migrate, and the script that breaks Fernhill on purpose.
   `demos/ch26/` holds a generated test as it came, and 3 repairs that hide a bug.
+  `demos/ch27/` holds an upgrade of Playwright as a diff, and a script that shows which tests catch which defects.
 - `.github/workflows/` holds the CI workflows ("Continuous integration" below).
-- `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`, and the suite's flake
-  policy, `docs/flake-policy.md`.
+- `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`, and the suite's
+  policies: `docs/flake-policy.md`, `docs/review.md`, `docs/upgrade-checklist.md`, `docs/maintenance.md` and the
+  decision records in `docs/decisions/`.
 - `e2e/` is the book's Playwright Test suite, built chapter by chapter from Chapter 2. For every run it builds
   Fernhill, writes fresh seed data and starts its own copy on ports 3100 and 3101, with settings from `e2e/.env`
   only (never `app/.env`). To run it: run `npm install` in `app/` once, copy `e2e/.env.example` to `e2e/.env`,
