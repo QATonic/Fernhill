@@ -1,0 +1,201 @@
+diff --git a/app/playwright/gallery/index.html b/app/playwright/gallery/index.html
+new file mode 100644
+index 0000000..ca359e1
+--- /dev/null
++++ b/app/playwright/gallery/index.html
+@@ -0,0 +1,11 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="utf-8" />
++    <title>Fernhill story gallery</title>
++  </head>
++  <body>
++    <div id="root"></div>
++    <script type="module" src="./main.tsx"></script>
++  </body>
++</html>
+diff --git a/app/playwright/gallery/main.tsx b/app/playwright/gallery/main.tsx
+new file mode 100644
+index 0000000..9ddaa5c
+--- /dev/null
++++ b/app/playwright/gallery/main.tsx
+@@ -0,0 +1,32 @@
++// The page that component tests open. It shows one story at a time (Appendix F).
++import type { ComponentType } from 'react';
++import { flushSync } from 'react-dom';
++import { createRoot, type Root } from 'react-dom/client';
++import '../../src/styles.css';
++
++type Story = ComponentType<Record<string, unknown>>;
++const files = import.meta.glob<Record<string, Story>>('../../src/**/*.story.tsx');
++const root = document.getElementById('root')!;
++let rendered: Root | undefined;
++
++// 'components/ProductCard/InStock' is the export InStock of src/components/ProductCard.story.tsx.
++async function find(id: string): Promise<Story> {
++  const at = id.lastIndexOf('/');
++  const story = (await files[`../../src/${id.slice(0, at)}.story.tsx`]?.())?.[id.slice(at + 1)];
++  if (!story) throw new Error(`Unknown story: ${id}`);
++  return story;
++}
++
++Object.assign(window, {
++  async mount({ story, props }: { story: string; props?: Record<string, unknown> }) {
++    const Story = await find(story);
++    // One root for the page's life, so that update() keeps the component's state.
++    rendered ??= createRoot(root);
++    // At once, so that an error in the component fails the test's mount().
++    flushSync(() => rendered!.render(<Story {...props} />));
++  },
++  async unmount() {
++    rendered?.unmount();
++    rendered = undefined;
++  },
++});
+diff --git a/app/src/components/ProductCard.story.tsx b/app/src/components/ProductCard.story.tsx
+new file mode 100644
+index 0000000..eedf832
+--- /dev/null
++++ b/app/src/components/ProductCard.story.tsx
+@@ -0,0 +1,41 @@
++import { MemoryRouter } from 'react-router-dom';
++import type { Product } from '../../shared/types';
++import { AuthProvider, CartProvider, StatusProvider } from '../state';
++import { ProductCard } from './ProductCard';
++
++const mug: Product = {
++  id: 'prd_mug',
++  slug: 'mug',
++  name: 'Camp Mug',
++  description: 'A mug.',
++  category: { id: 'cat_cookware', slug: 'cookware', name: 'Cookware' },
++  price: { amount: 1800, currency: 'USD' },
++  images: [],
++  published: true,
++  featured: false,
++  dailyDeal: false,
++  stock: 10,
++  variants: [{ id: 'var_mug', label: 'One size', color: null, size: null, stock: 10 }],
++  createdAt: '2026-11-01T00:00:00Z',
++};
++
++// What App.tsx puts around every page, without the pages.
++function Card({ product }: { product: Product }) {
++  return (
++    <MemoryRouter>
++      <StatusProvider>
++        <AuthProvider>
++          <CartProvider>
++            <ProductCard product={product} headingLevel={2} />
++          </CartProvider>
++        </AuthProvider>
++      </StatusProvider>
++    </MemoryRouter>
++  );
++}
++
++export const InStock = ({ stock = 10 }: { stock?: number }) => <Card product={{ ...mug, stock }} />;
++
++export const WithSizes = () => (
++  <Card product={{ ...mug, variants: [mug.variants[0]!, { ...mug.variants[0]!, id: 'var_large' }] }} />
++);
+diff --git a/app/tsconfig.json b/app/tsconfig.json
+index f826a70..c013655 100644
+--- a/app/tsconfig.json
++++ b/app/tsconfig.json
+@@ -12,5 +12,5 @@
+     "skipLibCheck": true,
+     "verbatimModuleSyntax": true
+   },
+-  "include": ["src", "shared", "vite.config.ts"]
++  "include": ["src", "shared", "playwright", "vite.config.ts"]
+ }
+diff --git a/e2e/component-tests/product-card.spec.ts b/e2e/component-tests/product-card.spec.ts
+new file mode 100644
+index 0000000..e6cc349
+--- /dev/null
++++ b/e2e/component-tests/product-card.spec.ts
+@@ -0,0 +1,44 @@
++import { test, expect } from '@playwright/test';
++
++// No server stands behind the gallery. A request that a test does not answer is refused.
++test.beforeEach(async ({ page }) => {
++  await page.route('**/api/**', (route) => route.abort());
++});
++
++test('the last one says so, and a sold-out card cannot be added', async ({ mount }) => {
++  const card = await mount('components/ProductCard/InStock', { stock: 1 });
++  const add = card.getByRole('button', { name: 'Add to cart' });
++  await expect(card.getByText('Only 1 left')).toBeVisible();
++  await expect(add).toBeEnabled();
++
++  await card.update({ stock: 0 });
++  await expect(card.getByText('Out of stock')).toBeVisible();
++  await expect(card.getByText('Only 1 left')).toBeHidden();
++  await expect(add).toBeDisabled();
++});
++
++test('a product with sizes offers a choice in place of "Add to cart"', async ({ mount }) => {
++  const card = await mount('components/ProductCard/WithSizes');
++  await expect(card.getByRole('link', { name: 'Choose options' })).toHaveAttribute('href', '/products/mug');
++  await expect(card.getByRole('button')).toHaveCount(0);
++});
++
++test('a refused add shows the reason, and the button comes back', async ({ page, mount }) => {
++  // The server's own answer, copied from app/server/store.ts. No test here notices when it changes.
++  const message = 'Only 10 left in stock.';
++  let answer = () => {};
++  const held = new Promise<void>((resolve) => (answer = resolve));
++  await page.route('**/api/cart/items', async (route) => {
++    await held;
++    await route.fulfill({ status: 409, json: { error: { code: 'OUT_OF_STOCK', message } } });
++  });
++  const card = await mount('components/ProductCard/InStock');
++  const add = card.getByRole('button', { name: 'Add to cart' });
++
++  await add.click();
++  await expect(add).toBeDisabled();
++  answer();
++
++  await expect(card.getByRole('alert')).toHaveText(message);
++  await expect(add).toBeEnabled();
++});
+diff --git a/e2e/package.json b/e2e/package.json
+index e86cc43..3766529 100644
+--- a/e2e/package.json
++++ b/e2e/package.json
+@@ -10,6 +10,7 @@
+     "test:smoke": "playwright test --grep @smoke",
+     "test:ui": "playwright test --ui",
+     "report": "playwright show-report",
++    "test:components": "playwright test --config=playwright.components.config.ts",
+     "typecheck": "tsc",
+     "lint": "eslint . --max-warnings=0",
+     "browsers": "docker run --rm --init --ipc=host -p 127.0.0.1:3333:3333 mcr.microsoft.com/playwright:v1.64.1-noble npx -y playwright@1.64.1 run-server --port 3333 --host 0.0.0.0"
+diff --git a/e2e/playwright.components.config.ts b/e2e/playwright.components.config.ts
+new file mode 100644
+index 0000000..cc6e683
+--- /dev/null
++++ b/e2e/playwright.components.config.ts
+@@ -0,0 +1,20 @@
++import { defineConfig, devices } from '@playwright/test';
++import path from 'node:path';
++
++// Component tests: one part of the app, in the story gallery, with no Fernhill server behind it
++// (Appendix F). A config of its own, since the server it starts is not the suite's.
++const gallery = 'http://localhost:5173/playwright/gallery/index.html';
++
++export default defineConfig({
++  testDir: './component-tests',
++  fullyParallel: true,
++  forbidOnly: !!process.env.CI,
++  reporter: 'list',
++  use: { ...devices['Desktop Chrome'], baseURL: gallery, trace: 'retain-on-failure' },
++  webServer: {
++    command: 'npx vite --port 5173 --strictPort',
++    cwd: path.join(__dirname, '..', 'app'),
++    url: gallery,
++    reuseExistingServer: !process.env.CI,
++  },
++});

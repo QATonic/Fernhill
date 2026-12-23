@@ -7,6 +7,7 @@
   holds a Selenium and a Cypress suite to migrate, and the script that breaks Fernhill on purpose.
   `demos/ch26/` holds a generated test as it came, and 3 repairs that hide a bug.
   `demos/ch27/` holds an upgrade of Playwright as a diff, and a script that shows which tests catch which defects.
+  `demos/appF/` holds component tests as a diff (Appendix F).
 - `.github/workflows/` holds the CI workflows ("Continuous integration" below).
 - `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`, and the suite's
   policies: `docs/flake-policy.md`, `docs/review.md`, `docs/upgrade-checklist.md`, `docs/maintenance.md` and the
