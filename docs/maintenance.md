@@ -25,3 +25,15 @@ nobody does. The time is a limit: when a job takes longer, that is the finding.
 4. Delete the test, and what only it used, in a pull request that says 1 to 3.
 
 A test that has never failed is not a reason. Nor is a slow one: make it faster or move it to a lower layer first.
+
+## Claims with no test
+
+Looked at on 23 December 2026. Look again by 31 March 2027.
+
+| The claim | Why it has no test yet | Owner |
+| --- | --- | --- |
+| Page 2 of the search results shows the next products | A break costs sales slowly, and shows in the numbers | Product owner |
+| An order status that staff change is saved | Staff see it at the next reload | Suite owner |
+
+Not a test, and still open: the rule that protects `main` (0013, 0016) has to be switched on in the repository's
+settings. Owner: the repository's owner.
