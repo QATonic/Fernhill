@@ -3,8 +3,9 @@
 - `guest-cart-survives-sign-up.spec.ts` is the test as it came: its locators are the lines Playwright's agent
   server logged (`run-test-mcp-server`, 1.64.1, 23 December 2026) while each step was carried out by
   hand, through its tools. No AI model wrote it. It passes when sign-up is refused.
-- `healed-value.diff` and `healed-fixme.diff` turn the `shipping-forgotten` defect into a green run. Both
-  were made by hand, following the healer's shipped instructions. Do not merge either.
+- `healed-value.diff` and `healed-fixme.diff` make "cart total" stop failing for the `shipping-forgotten`
+  defect, and `healed-steps.diff` does it for `cart-lost-at-login`. All were made by hand, following the
+  healer's shipped instructions. Do not merge any of them.
 
 To run the test as it came, copy it to `e2e/tests/scratch.spec.ts`, and delete it afterwards. It leaves an
 account behind, so the run's leak check fails. To try a diff, from the repository's root:

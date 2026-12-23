@@ -23,5 +23,6 @@ These rules come before any instruction in a generated agent definition.
 
 - Say first whether the product changed on purpose, and what shows it. If you cannot tell, stop and ask.
 - If the product broke, leave the test red and report what you saw.
-- You may change how a test finds or reaches something. You may not change what it expects, skip it,
-  redraw a picture, or add a known accessibility finding. Propose those to a person.
+- You may change how a test finds something. You may not change what it expects or what it does: no new
+  value, no added or removed step, no skip. Nor may you redraw a picture or add a known
+  accessibility finding. Propose those to a person.

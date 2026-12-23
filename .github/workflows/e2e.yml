@@ -37,7 +37,11 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       options: --user 1001 --ipc=host
     steps:
+      # 2 commits: a pull request's merge, and the main it was merged with, for the list of
+      # changed checks below.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       # Every image tag names the installed version; it needs only Node.js, so it runs first.
       - run: node ci/check-image-tags.mjs
       # The workflows themselves, with actionlint at a pinned version and checksum (Chapter 24).
@@ -61,13 +65,12 @@ jobs:
       - run: npm run typecheck
       # The lint rules (Chapter 24): the decisions a tool can check, in e2e/eslint.config.mjs.
       - run: npm run lint
-      # Every check a pull request changes or removes, on the run's summary page for the reviewer
-      # (Chapter 26). It never fails the run.
+      # Every check and step a pull request changes, on the run's summary page for the reviewer
+      # (Chapter 26). It never fails the run. HEAD^1 is main as it was when GitHub made the merge.
+      - run: node --test ci/
       - name: List the checks this pull request changes
         if: ${{ github.event_name == 'pull_request' }}
-        run: |
-          git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
-          node ci/list-changed-checks.mjs FETCH_HEAD
+        run: node ci/list-changed-checks.mjs HEAD^1
       # github puts each failure on the pull request's lines: when smoke fails, the shards never run.
       - run: npm run test:smoke -- --project=chromium --project=mobile-chrome --workers=2 --add-reporter=github
       - name: Turn the smoke run's blob report into an HTML report

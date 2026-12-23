@@ -16,8 +16,8 @@ in `docs/decisions/`. A reviewer who finds a rule here that a tool could check p
 - [ ] A test that reads or counts a listing every test can change takes the `catalog` lock (0011).
 - [ ] A skip says why; the lint checks that a condition decides it.
 
-- [ ] A change to an expected value names the change in the product behind it. The run's summary page
-      lists every check a pull request changes; read each one (0020).
+- [ ] A new expected value, or a step added to an existing test, names the change in the product behind
+      it. The run's summary page lists every one a pull request makes; read each (0020).
 - [ ] A generated test has failed for a defect that breaks its claim (0020).
 
 ## Fixtures

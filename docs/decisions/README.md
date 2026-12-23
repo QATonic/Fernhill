@@ -27,4 +27,4 @@ is the decision's, and "Recorded" is when the record was written.
 | [0017](0017-two-typescripts.md) | TypeScript 7 type-checks the suite; TypeScript 6 reads it for the lint | 24 | Accepted |
 | [0018](0018-fixtures-by-concern.md) | Fixtures live by concern in fixtures/, joined in index.ts | 24 | Accepted |
 | [0019](0019-migrate-claims.md) | A migrated test replaces an old one when it fails for the same defect | 25 | Accepted |
-| [0020](0020-agents-propose.md) | An agent may change how a test finds things, never what it expects | 26 | Accepted |
+| [0020](0020-agents-propose.md) | An agent may change how a test finds things, never what it expects or does | 26 | Accepted |

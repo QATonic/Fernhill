@@ -1,0 +1,17 @@
+diff --git a/e2e/tests/account/sessions.spec.ts b/e2e/tests/account/sessions.spec.ts
+index 135fbe9..3036981 100644
+--- a/e2e/tests/account/sessions.spec.ts
++++ b/e2e/tests/account/sessions.spec.ts
+@@ -32,6 +32,12 @@ test("a guest's cart comes along when they log in", async ({ page, ownCustomer }
+   await new LoginForm(page).logIn(ownCustomer);
+   await expect(page).toHaveURL('/account/orders');
+ 
++  // Make sure the item is in the cart.
++  await page.goto('/products/folding-spork');
++  await page.getByRole('button', { name: 'Add to cart' }).click();
++  await header.showNavigation();
++  await expect(header.cartLink(1)).toBeVisible();
++
+   await page.goto('/cart');
+   await expect(page.getByLabel('Quantity of Folding Spork')).toHaveValue('1');
+ });
