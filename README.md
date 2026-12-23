@@ -5,7 +5,7 @@
 - `demos/` holds short scripts that chapters ask you to run but not change. `demos/ch01/` is the first. `demos/ch24/` holds
   files that break the lint rules on purpose. `demos/ch25/`
   holds a Selenium and a Cypress suite to migrate, and the script that breaks Fernhill on purpose.
-  `demos/ch26/` holds a generated test as it came, and two repairs that hide a bug.
+  `demos/ch26/` holds a generated test as it came, and 3 repairs that hide a bug.
 - `.github/workflows/` holds the CI workflows ("Continuous integration" below).
 - `docs/` holds worksheets for the chapter challenges, starting with `docs/risk-map.md`, and the suite's flake
   policy, `docs/flake-policy.md`.
