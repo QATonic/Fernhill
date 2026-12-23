@@ -15,7 +15,8 @@ const defects = {
   // Chapter 26's two.
   'cart-lost-at-login': ['server/routes/auth.ts', 'if (guestSessionId) mergeCarts', "if (guestSessionId === 'never') mergeCarts"],
   'shipping-forgotten': ['server/store.ts', '? 0 : FLAT_SHIPPING', '? 0 : FLAT_SHIPPING * 0'],
-  // Chapter 27's one.
+  // Chapter 27's two.
+  'logout-does-nothing': ['src/state.tsx', "await api.post('/api/auth/logout');", 'await Promise.resolve();'],
   'summary-stays-busy': ['src/pages/CartPage.tsx', 'aria-busy={busy}', 'aria-busy={true}'],
 };
 

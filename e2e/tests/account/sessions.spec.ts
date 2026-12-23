@@ -36,6 +36,17 @@ test("a guest's cart comes along when they log in", async ({ page, ownCustomer }
   await expect(page.getByLabel('Quantity of Folding Spork')).toHaveValue('1');
 });
 
+// Found by a quarterly look for claims with no test (Chapter 27).
+test('a customer who logs out has to log in to see their orders', async ({ customerPage }) => {
+  await customerPage.goto('/');
+  await new Header(customerPage).showNavigation();
+  await customerPage.getByRole('button', { name: 'Log out' }).click();
+  await expect(customerPage.getByRole('status').getByText('You are logged out.')).toBeVisible();
+
+  await customerPage.goto('/account/orders');
+  await expect(customerPage).toHaveURL('/login?returnTo=%2Faccount%2Forders');
+});
+
 test('a customer whose session ends logs in again and comes back', async ({ customerPage, ownCustomer, expireSessions }) => {
   await customerPage.goto('/');
   await new Header(customerPage).showNavigation();

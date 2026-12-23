@@ -6,4 +6,5 @@
   and `npx playwright install chromium webkit`.
 - `catches.mjs` runs the suite against every defect of `demos/ch25/defects/break.mjs` and prints which tests fail.
   Name spec files to make it shorter: `node demos/ch27/catches.mjs storefront/cart.spec.ts`. It undoes each defect
-  with `git checkout app`, so `app/` must have no changes of yours.
+  with `git checkout app`, so `app/` must have no changes of yours. Ctrl+C undoes the
+  defect too; after a run that was killed in another way, run `git checkout app` yourself.

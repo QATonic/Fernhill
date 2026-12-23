@@ -3,7 +3,7 @@
 // From the repository's root: node demos/ch27/catches.mjs [spec files]
 // app/ must have no uncommitted changes. With no spec named it runs the whole project once per defect and once without.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -12,11 +12,18 @@ const breaker = path.join(root, 'demos/ch25/defects/break.mjs');
 const report = path.join(tmpdir(), `catches-${process.pid}.json`);
 const names = spawnSync(process.execPath, [breaker], { encoding: 'utf8' }).stderr.match(/^Error: Name one of: (.*)$/m)[1].split(', ');
 
+// With a listener, Ctrl+C no longer ends this process at once, in the middle of a defect.
+process.on('SIGINT', () => {});
+const stopped = () => !existsSync(report);
+
 function run() {
-  spawnSync('npx', ['playwright', 'test', '--project=chromium', '--workers=2', '--reporter=json', ...process.argv.slice(2)], {
+  rmSync(report, { force: true });
+  const child = spawnSync('npx', ['playwright', 'test', '--project=chromium', '--workers=2', '--reporter=json', ...process.argv.slice(2)], {
     cwd: path.join(root, 'e2e'), stdio: 'ignore', shell: process.platform === 'win32',
     env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: report },
   });
+  // Ctrl+C reaches the test run too: stop here, so that finally undoes the defect.
+  if (stopped() || child.signal || child.status === 130) throw new Error('Stopped. The defect was undone.');
   const results = new Map();
   const walk = (suite, file) => {
     for (const spec of suite.specs ?? [])
@@ -41,7 +48,8 @@ for (const defect of names) {
   } finally {
     execFileSync('git', ['checkout', '--quiet', 'app'], { cwd: root });
   }
-  console.log(`${defect}: ${[...caught.values()].filter((d) => d.includes(defect)).length} tests fail`);
+  const failed = [...caught.values()].filter((d) => d.includes(defect)).length;
+  console.log(`${defect}: ${failed} ${failed === 1 ? 'test fails' : 'tests fail'}`);
 }
 console.log(`\n${[...caught.values()].filter((d) => d.length).length} of ${caught.size} tests caught at least one of ${names.length} defects\n`);
 for (const [name, defects] of [...caught].sort((a, b) => b[1].length - a[1].length))
