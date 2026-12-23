@@ -12,3 +12,7 @@ npm run test:components
 
 It is not on `main`: the suite of the book has no component tests, and its commands and counts stay
 as they are printed. To undo it, go back to `main`.
+
+What they add: with "Only 1 left", the busy button and the reason for a refusal all broken in
+`ProductCard.tsx`, no test of the suite fails in desktop Chromium. The first component test catches
+the note; the third catches the other 2.
