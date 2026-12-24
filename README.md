@@ -236,4 +236,4 @@ Found a mistake in the code? [Open an issue](../../issues/new), and say which ta
 
 ## License
 
-The code is under the [MIT License](LICENSE), © 2026 Santosh Karad. The text of the book is not part of this repository or its license.
+The code is under the [MIT License](LICENSE), © 2026 Santosh Karad.
