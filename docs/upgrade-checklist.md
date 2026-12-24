@@ -9,7 +9,8 @@ One tool per pull request (0021). Playwright by itself, first. The chapters behi
 
 ## Playwright
 
-- [ ] `e2e/package.json` and its lockfile, every image tag, the `browsers` script and `README.md`, in one commit.
+- [ ] `e2e/package.json` and its lockfile, every image tag, the `browsers` script, `README.md` and
+      `docs/suite-guide.md`, in one commit.
       `node ci/check-image-tags.mjs` names what was missed (22).
 - [ ] `npm ci`, then `npx playwright install chromium webkit` on every machine that runs its own browsers (2).
 - [ ] Types, lint, and the same number of tests in `npx playwright test --list`.

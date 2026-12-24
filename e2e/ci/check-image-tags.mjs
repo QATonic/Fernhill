@@ -21,6 +21,7 @@ const files = [
   ...readdirSync(path.join(root, '.github/workflows')).map((f) => `.github/workflows/${f}`),
   'e2e/package.json',
   'README.md',
+  'docs/suite-guide.md',
   ...imageFiles('.'),
 ];
 const wrong = [];

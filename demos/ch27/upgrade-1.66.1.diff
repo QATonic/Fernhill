@@ -72,19 +72,19 @@ index 2b5a91d..9dd6aa9 100644
        options: --user 1001 --ipc=host
      steps:
        - uses: actions/checkout@v7
-diff --git a/README.md b/README.md
-index d1839b3..a85e830 100644
---- a/README.md
-+++ b/README.md
-@@ -116,7 +116,7 @@ check, actionlint, the type check, the lint and the `@smoke` tests first, then t
- the shards' blob reports into one HTML report, the artifact `e2e-report-attempt-<n>`, kept 7 days. The quarantine
- runs beside them, never blocks and keeps its own report. `.github/workflows/nightly.yml` runs every project,
- shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. Every job runs in Playwright's
--image, `mcr.microsoft.com/playwright:v1.64.1-noble`, which carries the browsers, their system packages, the fonts
-+image, `mcr.microsoft.com/playwright:v1.66.1-noble`, which carries the browsers, their system packages, the fonts
- and Node.js; the tag names the version `e2e/package-lock.json` installs. The smoke job's first step,
- `node ci/check-image-tags.mjs`, reads the workflows, `e2e/package.json`, this README and every Dockerfile, and fails
- on any Playwright image that is not `:v<that version>-noble` (a digest may follow it) and on any `playwright@` of
+diff --git a/docs/suite-guide.md b/docs/suite-guide.md
+index cac83b0..352e51a 100644
+--- a/docs/suite-guide.md
++++ b/docs/suite-guide.md
+@@ -116,7 +116,7 @@ A test that cannot be fixed at once is tagged `@quarantine` with an `issue` and
+ 
+ `.github/workflows/e2e.yml` runs on every pull request and every push to `main`: the image check, actionlint, the type check, the lint and the `@smoke` tests first, then the 2 Chromium projects in 2 shards, one machine each, then a job that merges the shards' blob reports into one HTML report, the artifact `e2e-report-attempt-<n>`, kept 7 days.
+ 
+-The quarantine runs beside them, never blocks and keeps its own report. `.github/workflows/nightly.yml` runs every project, shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. Every job runs in Playwright's image, `mcr.microsoft.com/playwright:v1.64.1-noble`, which carries the browsers, their system packages, the fonts and Node.js; the tag names the version `e2e/package-lock.json` installs.
++The quarantine runs beside them, never blocks and keeps its own report. `.github/workflows/nightly.yml` runs every project, shuffled, Sunday to Thursday at 20:23 UTC. Every CI test command names `--workers=2`. Every job runs in Playwright's image, `mcr.microsoft.com/playwright:v1.66.1-noble`, which carries the browsers, their system packages, the fonts and Node.js; the tag names the version `e2e/package-lock.json` installs.
+ 
+ The smoke job's first step, `node ci/check-image-tags.mjs`, reads the workflows, `e2e/package.json`, this guide, the README and every Dockerfile, and fails on any Playwright image that is not `:v<that version>-noble` (a digest may follow it) and on any `playwright@` of another version. Change them all in one commit.
+ 
 diff --git a/e2e/package-lock.json b/e2e/package-lock.json
 index 29abe2d..0813d00 100644
 --- a/e2e/package-lock.json
@@ -148,7 +148,7 @@ index 29abe2d..0813d00 100644
        "license": "Apache-2.0",
        "bin": {
 diff --git a/e2e/package.json b/e2e/package.json
-index e86cc43..768c5a2 100644
+index da72c10..ec2c03a 100644
 --- a/e2e/package.json
 +++ b/e2e/package.json
 @@ -12,13 +12,13 @@
