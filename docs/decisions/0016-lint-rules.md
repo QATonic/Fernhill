@@ -10,7 +10,7 @@ Rules kept in README paragraphs and `grep` checks miss cases and are not run; ru
 
 ## Decision
 
-`e2e/eslint.config.mjs` encodes the decisions above that a tool can check, every rule of the suite's own an error with a message that names its chapter; `npm run lint` fails on any warning too (`--max-warnings=0`), so a recommended rule left at a warning cannot pile up. An exception is an `eslint-disable-next-line <rule> -- <reason>` comment; one without a reason, or one that disables nothing, fails. What a tool cannot judge is in `docs/review.md`.
+`e2e/eslint.config.mjs` encodes the decisions above that a tool can check, every rule of the suite's own an error with a message that names its chapter; `npm run lint` fails on any warning too (`--max-warnings=0`), so a recommended rule left at a warning cannot pile up. The script names the config (`--config`), because ESLint would otherwise obey a second config placed nearer to a file. The rules about waits, `force` and raw locators cover the page layer and the fixtures as well as the specs. An exception is an `eslint-disable-next-line <rule> -- <reason>` comment; one without a reason, or one that disables nothing, fails. What a tool cannot judge is in `docs/review.md`.
 
 ## Consequences
 

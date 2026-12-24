@@ -67,6 +67,11 @@ export default defineConfig(
     files: ['**/*.ts'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended, comments.recommended],
     plugins: { 'import-x': importX },
+    // Without these the plugin cannot follow an import to a .ts file, and no-cycle finds nothing.
+    settings: {
+      'import-x/resolver': { node: { extensions: ['.ts', '.js'] } },
+      'import-x/parsers': { '@typescript-eslint/parser': ['.ts'] },
+    },
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: {
@@ -102,6 +107,19 @@ export default defineConfig(
     files: ['setup/auth.setup.ts'],
     rules: { 'playwright/expect-expect': 'off' },
   },
+  // Locators and actions live in the page layer and the fixtures too: the same rules, as errors.
+  {
+    files: [...pageLayer, 'fixtures/**/*.ts'],
+    plugins: playwright.configs['flat/recommended'].plugins,
+    rules: {
+      'playwright/no-page-pause': 'error',
+      'playwright/no-wait-for-timeout': 'error',
+      'playwright/no-force-option': 'error',
+      'playwright/no-nth-methods': 'error',
+      'playwright/no-raw-locators': 'error',
+      'playwright/no-networkidle': 'error',
+    },
+  },
 
   // Specs: import from the fixtures file only, never from Playwright (Chapter 8).
   {
@@ -128,7 +146,7 @@ export default defineConfig(
   { files: ['pages/**/*.ts'], rules: { 'no-restricted-syntax': ['error', ...everywhere, ...inPageLayer] } },
   { files: ['**/*.ts'], ignores: [...specs, ...pageLayer], rules: { 'no-restricted-syntax': ['error', ...everywhere, ...pageClassOutsidePages] } },
 
-  // The page layer: locators and actions, no checks, no network, no API client (Chapters 10, 12, 13).
+  // The page layer: locators and actions, no checks, no routes, no API client (Chapters 10, 12, 13).
   {
     files: pageLayer,
     rules: {
@@ -153,8 +171,10 @@ export default defineConfig(
     files: ['api/**/*.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': ['error', {
-        paths: [{ name: '../fixtures', allowTypeImports: true, message: 'api/ imports types only (Chapter 12).' }],
-        patterns: [{ group: ['**/environments'], message: 'Only the config and the fixtures read environments.ts (Chapter 18).' }],
+        patterns: [
+          { group: ['@playwright/*', '../fixtures', '../fixtures/*'], allowTypeImports: true, message: 'api/ imports types only (Chapter 12).' },
+          { group: ['**/environments'], message: 'Only the config and the fixtures read environments.ts (Chapter 18).' },
+        ],
       }],
     },
   },
