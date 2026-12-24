@@ -1,7 +1,7 @@
 # Fernhill Outfitters
 
 A small outdoor-gear store built to be tested. It is the companion application for
-the book *Playwright in Production*: every behaviour the book teaches has a
+the book *Browser Tests You Can Trust*: every behaviour the book teaches has a
 deterministic trigger here.
 
 Nothing is for sale, no card is charged, and no real card number should ever be entered.
