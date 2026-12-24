@@ -17,7 +17,8 @@ in `docs/decisions/`. A reviewer who finds a rule here that a tool could check p
 - [ ] A skip says why; the lint checks that a condition decides it.
 
 - [ ] A new expected value, or a step added to an existing test, names the change in the product behind
-      it. The run's summary page lists every one a pull request makes; read each (0020).
+      it. The run's summary page lists the ones a script can see; read each, and read changes to
+      the config, the fixtures and the page objects yourself (0020).
 - [ ] A generated test has failed for a defect that breaks its claim (0020).
 
 ## Fixtures
