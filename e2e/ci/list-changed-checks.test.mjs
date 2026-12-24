@@ -15,7 +15,7 @@ const old = [
 ].join('\n');
 const change = (line, removed, added) => {
   const count = (l) => l.length;
-  return `diff --git a/e2e/tests/a.spec.ts b/e2e/tests/a.spec.ts\n--- a\n+++ b\n@@ -${line},${count(removed)} +${line},${count(added)} @@\n${[...removed.map((l) => `-${l}`), ...added.map((l) => `+${l}`)].join('\n')}\n`;
+  return `diff --git a/e2e/tests/a.spec.ts b/e2e/tests/a.spec.ts\n--- a/e2e/tests/a.spec.ts\n+++ b/e2e/tests/a.spec.ts\n@@ -${line},${count(removed)} +${line},${count(added)} @@\n${[...removed.map((l) => `-${l}`), ...added.map((l) => `+${l}`)].join('\n')}\n`;
 };
 const list = (...args) => changedChecks(change(...args), () => old).map(([, what]) => what);
 
@@ -36,4 +36,13 @@ test('a locator that changes alone is not listed', () => {
 });
 test('a new test is not listed', () => {
   assert.deepEqual(list(8, [], ['', "test('new', async ({ page }) => {", '  await expect(page).toHaveURL(1);', '});']), []);
+});
+test('a renamed file is read under its old name', () => {
+  const asked = [];
+  const renamed = change(6, ['    - definition: $57.00'], ['    - definition: $48.00']).replaceAll('b/e2e/tests/a.spec.ts', 'b/e2e/tests/b.spec.ts');
+  const found = changedChecks(renamed, (file) => (asked.push(file), old));
+  assert.deepEqual(asked, ['e2e/tests/a.spec.ts']);
+  assert.equal(found.length, 1);
+  const only = 'diff --git a/e2e/tests/a.spec.ts b/e2e/tests/b.spec.ts\nsimilarity index 100%\nrename from e2e/tests/a.spec.ts\nrename to e2e/tests/b.spec.ts\n';
+  assert.deepEqual(changedChecks(only, () => assert.fail('nothing to read')), []);
 });

@@ -14,7 +14,7 @@ A generated test is merged once it has failed for a defect that breaks its claim
 
 ## Consequences
 
-The lint rejects `test.fixme()` as well as `test.skip()` without a condition (amends 0016's rules). On a pull request, `ci/list-changed-checks.mjs` lists every check and step the change touches on the run's summary page, whoever wrote it; it does not fail the run, since honest changes to expectations happen. It reads lines, not meaning: a value moved into a variable or a page object can escape it. Agents work against the suite's own copy of Fernhill, with made-up values.
+The lint rejects `test.fixme()` as well as `test.skip()` without a condition (amends 0016's rules). On a pull request, `ci/list-changed-checks.mjs` lists the checks and steps the change touches on the run's summary page, whoever wrote it; it does not fail the run, since honest changes to expectations happen. It reads and counts lines, not meaning: a value moved into a variable, a fixture's data or a page object can escape it, and so can one step swapped for another or a test left out in `playwright.config.ts`. Agents work against the suite's own copy of Fernhill, with made-up values, on a computer or in a container that holds no other keys or logins.
 
 ## Alternatives
 

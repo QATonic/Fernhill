@@ -25,7 +25,10 @@ export function changedChecks(diff, before) {
     const file = part.split('\n', 1)[0].split(' b/').at(-1);
     if (/^Binary files/m.test(part) && file.includes('-snapshots/')) found.push([file, 'a picture']);
     if (!file.endsWith('.ts') || /^new file/m.test(part)) continue;
-    const old = before(file).split('\n');
+    // The old name, for a file that was renamed. A rename alone has none, and changes no line.
+    const from = part.match(/^--- a\/(.*)$/m)?.[1];
+    if (!from) continue;
+    const old = before(from).split('\n');
     for (const hunk of part.split(/^@@ -/m).slice(1)) {
       const start = parseInt(hunk, 10) - 1;
       const body = hunk.split('\n').slice(1);
