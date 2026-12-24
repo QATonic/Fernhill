@@ -171,7 +171,7 @@ index e86cc43..3766529 100644
      "report": "playwright show-report",
 +    "test:components": "playwright test --config=playwright.components.config.ts",
      "typecheck": "tsc",
-     "lint": "eslint . --max-warnings=0",
+     "lint": "eslint . --config eslint.config.mjs --max-warnings=0",
      "browsers": "docker run --rm --init --ipc=host -p 127.0.0.1:3333:3333 mcr.microsoft.com/playwright:v1.64.1-noble npx -y playwright@1.64.1 run-server --port 3333 --host 0.0.0.0"
 diff --git a/e2e/playwright.components.config.ts b/e2e/playwright.components.config.ts
 new file mode 100644
