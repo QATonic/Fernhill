@@ -53,8 +53,10 @@ test('the filters drawer passes the scan, open', async ({ page, makeAxeBuilder }
 });
 
 test('a product page passes the scan', async ({ page, makeAxeBuilder }) => {
-  await page.goto('/products/kestrel-stove');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kestrel Stove');
+  // A product in stock: "In stock" and "Only 1 left" have colors of their own, and a scan
+  // reads only the one it opens.
+  await page.goto('/products/folding-spork');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Folding Spork');
   await new Header(page).showNavigation();
   expect(await makeAxeBuilder().analyze()).toHaveNoViolations([cartLinkName]);
 });
