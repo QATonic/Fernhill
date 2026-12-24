@@ -1,8 +1,10 @@
 <div align="center">
 
-# Playwright in Production
+# Browser Tests You Can Trust
 
-**The companion code for the book: an online store, and the test suite you build for it**
+**Playwright and TypeScript in Production**
+
+The companion code for the book: an online store, and the test suite you build for it
 
 [![Tests](https://github.com/QATonic/Fernhill/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/QATonic/Fernhill/actions/workflows/e2e.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1f4e5f.svg)](LICENSE)
